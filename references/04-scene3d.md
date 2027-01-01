@@ -3,7 +3,7 @@
 > **Status in this repo.** Verified with real runs. The second demo film,
 > [`films/amber-at-rest/`](../films/amber-at-rest/TREATMENT.md), is a 4.0 s 1920×1080 @ 30 fps
 > film built on `Scene3D`: filmcheck PASS (133 checks), verifier CLEAN (120 frames, 0 findings,
-> 21 ms), render 120 frames in 104.6 s (~1.1 fps), video/audio/sync/cue QA passed. Section 2 and
+> 21–22 ms), render 120 frames in 104.6 s (~1.1 fps), video/audio/sync/cue QA passed. Section 2 and
 > Section 8 describe what that film actually uses; the rest of the API map comes from the
 > upstream docs and source at commit `cecea40969d42a315b28e7c5cb88c9ad75d879b6` and is marked
 > where the demo does not exercise it.
@@ -172,7 +172,7 @@ Text over 3D works the same way as 2D text: draw it with `draw_text` on the stag
   and video QA.
 - **Video QA sees the rendered plate.** On the demo, `qa --video` passed with peak general
   flashes 2/s, red flashes 1/s, 0 violations and 1 warning: a frozen span on frames 89–119
-  (31 frames, max MAD 0.00046), the intended rest hold at the end of the film. The cut detector
+  (31 frames, max MAD 0.00046), the landing at 3.0 s and the intended rest hold to the end. The cut detector
   matched the one cut (frame 60, offset −1.00 ms) and cue QA matched the 2.0 s cue (delta
   1.0 ms).
 

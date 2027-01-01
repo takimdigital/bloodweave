@@ -50,8 +50,8 @@ CLEAN (600 frames, 0 findings, 72 ms)
 The first demo run had 11 findings (1 pop-in, 10 jiggle). Both causes and fixes are in
 [`TREATMENT.md`](../films/the-quiet-interval/TREATMENT.md). Reach CLEAN before rendering.
 
-3D film (Amber, at Rest): build once, then `CLEAN (120 frames, 0 findings, 22 ms)`; `--lint --json
---from f0 --to f30` clean in 21 ms. The 3D film reported 0 findings, 0 warnings and 0 in every
+3D film (Amber, at Rest): build once, then `CLEAN (120 frames, 0 findings, 22 ms)` (re-runs print
+21 ms); `--lint --json --from f0 --to f30` clean in 21 ms. The 3D film reported 0 findings, 0 warnings and 0 in every
 defect family on its first build. Its `audit` counters read `min_font_pt: 12.0` and
 `peak_tris: 0`, `peak_quads: 0`, `peak_strokes: 0`, `peak_shader_rects: 0`, with
 `max_shutter_step_px: 0.0` and `max_frame_step_px: 0.0`: the verifier audits the text overlay and
@@ -134,7 +134,7 @@ slow motion or shorten the hold.
 
 3D film values: `passed: true`, 1920 × 1080, 30.0 fps, 120 frames, peak general flashes 2/s, red
 1/s, violations 0, warnings 0, black head/tail 0, `warning_count: 1` with one frozen span on
-frames 89–119 (31 frames, max MAD 0.00046) — the sphere, camera and type are at rest from 3.0 s.
+frames 89–119 (31 frames, max MAD 0.00046) — the landing at 3.0 s and the rest hold to the end.
 That hold is the point of the film; the gate passes.
 
 ## 7. Audio QA and cue sync
@@ -154,7 +154,7 @@ Covered in reference 05. Demo:
 - `qa --audio out/audio.wav --json` → `passed: true`, integrated −19.03 LUFS, true peak −2.10 dBTP,
   LRA 0.01 LU, RMS −22.41 dBFS, clicks 0, clipped 0, edges quiet, 11/11 checks true.
 - `./tools/bloodweave qa amber-at-rest` derives the cue `2.0` from the plan → `passed: true`, 1/1
-  cue matched, delta 1.0 ms, video frame 60 (luma delta 0.0501), audio onset 2.001 s.
+  cue matched, delta 1.0 ms, video frame 60 (luma delta 0.0499), audio onset 2.001 s.
 - `qa --video out/final.mp4 --sync out/audio.wav --json` → `passed: true`, `cuts: 1`,
   `matched: 1`, median offset −1.00 ms (worst frame 60, cut 2.0000 s, onset 2.0010 s). The 3D
   film has a bright-frame cut the detector can see; its `qa-sync.json` is tracked.

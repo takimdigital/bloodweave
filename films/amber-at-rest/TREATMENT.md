@@ -44,7 +44,7 @@ on the lens and not on the ink.
 | Paper | `#F2E9D8` | Title |
 | Amber | `#FFB454` | **The weight**: the title kicker, the sphere palette anchor (glaze sRGB 214, 104, 28) |
 | Cyan | `#5AD1E6` | **The interval**: the shot kickers, the floor disc (albedo sRGB 64, 128, 148) |
-| Muted | `#98A2AA` | Supporting lines and corner labels |
+| Muted | `#98A2AA` | Supporting lines and small labels |
 
 The sphere is the only warm object in the room; the floor disc is the only cyan one. The disc is
 already in frame in shot 1: the viewer sees the interval before the sphere reaches it.
@@ -58,7 +58,7 @@ line is on screen on the first frame of its shot (`reveal_s` 0); the cut is decl
 
 | Act | Scene | Shot | Time | Beats | Title | Display text | What changes |
 |---|---|---|---|---|---|---|---|
-| 1 · The Weight | The Sphere | 1 | 0.000–2.000 s | 0–4 | The Weight | `01 / THE WEIGHT` · `120 BPM / 8 BEATS` · `AMBER, AT REST` · `01 / 02` | One amber sphere sits left of the cyan disc; the camera arcs 30° right and lifts; small mono labels in the dark top band. |
+| 1 · The Weight | The Sphere | 1 | 0.000–2.000 s | 0–4 | The Weight | `01 / THE WEIGHT` · `120 BPM / 8 BEATS` · `AMBER, AT REST` · `01 / 02` | One amber sphere sits left of the cyan disc; the camera arcs 23° right around the sphere and lifts; small mono labels in the dark top band. |
 | 2 · The Rest | The Interval | 2 | 2.000–4.000 s | 4–8 | The Rest | `02 / THE REST` · `120 BPM / 8 BEATS` · `A STUDY IN ONE LIGHT` · **AMBER, AT REST** · *one light. one weight. at rest.* · `A BLOODWEAVE 3D FILM` · `02 / 02` | The camera jumps high and wide; the sphere rolls from the left into the cyan disc, stops on beat 6 (3.0 s), and holds. |
 
 Both shots are two beats long and the only cut is on the bar line (beat 4). The first shot is
@@ -80,7 +80,7 @@ shot 2, radius 0.36 m, with the disc centre at the same x.
 | Trace | `Trace3D { spp: 32, bounces: 3, sample_key: Some(96), denoise_passes: 3, coverage_filter: 0.62, exposure: 1.15 }` |
 | Shutter | `CanvasSpec` at 30 fps with 1 outer sample; `begin_shutter(open, close)` for the camera, `moving_instance_trs` (pose at open, pose at close) for the sphere; 180° in-path shutter |
 | Grade | `CinemaGrade { log_contrast: 1.03, bloom_threshold: 1.45, bloom_intensity: 0.042, bloom_radius_px: 18.0, vignette: 0.16 }` |
-| Overlay | `stage.plate_ground_full(ui.Color.srgb(20, 26, 33, 1.0))` declares the dark plate behind the type for the contrast audit; ten `draw_text` calls per shot in the top band |
+| Overlay | `stage.plate_ground_full(ui.Color.srgb(20, 26, 33, 1.0))` declares the dark plate behind the type for the contrast audit; 4 `draw_text` calls in shot 1 and 7 in shot 2, all in the top band |
 
 Motion: the camera is a `Bezier { x1: 0.38, y1: 0.0, x2: 0.21, y2: 1.0 }` ease over each shot.
 In shot 1 the eye arcs from (−1.28, 0.62, 2.48) m to (−0.26, 0.86, 2.38) m while the aim follows
@@ -141,7 +141,7 @@ RAM; Bloodshot `dev` at `cecea40`; engine checkout with the installed toolchain)
 | Video QA | `./scripts/bloodshot qa --video out/final.mp4 --json` | passed · peak general flashes 2/s, red 1/s, violations 0, black head/tail 0, warnings 1 (frozen span frames 89–119) |
 | Audio QA | `./scripts/bloodshot qa --audio out/audio.wav --json` | passed · −19.03 LUFS, true peak −2.10 dBTP, LRA 0.01 LU, clicks 0, clipped 0, edges quiet, 11/11 checks true |
 | Cut detector | `qa --video out/final.mp4 --sync out/audio.wav --json` | passed · 1 cut detected, 1 matched, median offset −1.00 ms (frame 60, cut 2.0000 s, onset 2.0010 s) |
-| Cue sync | `./tools/bloodweave qa amber-at-rest` (cue `2.0` from the plan) | passed · 1/1 cue matched, delta 1.0 ms, video frame 60 (luma delta 0.0501) |
+| Cue sync | `./tools/bloodweave qa amber-at-rest` (cue `2.0` from the plan) | passed · 1/1 cue matched, delta 1.0 ms, video frame 60 (luma delta 0.0499) |
 | Preview | FFmpeg transcode of the master | 1280 × 720, libx264 CRF 17, AAC 160k, 653,371 bytes |
 
 The raw QA JSON is tracked in [`docs/media/amber-at-rest/`](../../docs/media/amber-at-rest/)
@@ -163,7 +163,7 @@ the Windows D3D12/wgpu host was run.
 | 960 × 540 stills: subline nearly touched the sphere top glow | Shot 2 camera aim 0.60 m framed the sphere too high under the type | Aim raised to 0.64 m, eye lifted, title block moved up; gap about 30 pt |
 | 960 × 540 stills: sphere base overlapped the disc edge in shot 1 | Start x = −0.34 m sat on the disc rim | Start moved to −0.46 m (roll distance 0.62 m) |
 | 1:1 crop of f90 at spp 16 / denoise 2: fine speckle on the sphere shadow side and disc edge | Low sample count | spp 32, denoise 3; render time 59.0 s → 104.6 s; speckle gone at 1:1 |
-| Video QA: frozen span frames 89–119 (31 frames, max MAD 0.00046) | The film is about coming to rest: sphere, camera and type are still from 3.0 s | Intended hold; warning only, the gate passes. The first frames after landing still move enough to stay out of the span |
+| Video QA: frozen span frames 89–119 (31 frames, max MAD 0.00046) | The film is about coming to rest: the span starts at frame 89 (2.967 s) and covers the landing at 3.0 s and the hold to the end | Intended hold; warning only, the gate passes |
 
 The verifier reported no findings on the first build; the earlier 2D film's findings (pop-in,
 jiggle, edge chop) did not occur here because the type is static per shot and the score follows
@@ -185,6 +185,6 @@ export BLOODSHOT_DIR=/path/to/bloodshot
 
 - Give the sphere a subtle grain or rotational marker and use `rolling_sphere` so the roll reads
   in the texture as well as the silhouette.
-- Try a 2-bar version with a real bounce card for a warmer floor wash, and compare samples per
+- Try a 4-bar version with a real bounce card for a warmer floor wash, and compare samples per
   frame and render time on the same machine.
 - Test the same film on a Linux CPU/WGSL host to compare trace time and denoise behaviour.

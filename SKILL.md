@@ -189,7 +189,7 @@ Look at the stills before a full render. Look at the contact sheet after. Report
 | Gate | Pass condition | Evidence in this repo (2D film · 3D film) |
 |---|---|---|
 | Plan | `PASS filmcheck ... 0 findings` | 209 checks · 133 checks, 0 findings each |
-| Verifier | `CLEAN (N frames, 0 findings)` | 600 frames, 72 ms · 120 frames, 21 ms |
+| Verifier | `CLEAN (N frames, 0 findings)` | 600 frames, 72 ms · 120 frames, 21–22 ms |
 | Render | exit 0, expected frame count and size | 600 frames 1080p60, 51.3 s · 120 frames 1080p30, 104.6 s |
 | Video QA | `passed: true`, no flash violations, no black head/tail | passed; 4 frozen warnings · passed; 1 frozen warning (frames 89–119) |
 | Audio QA | `passed: true`, all 11 checks true | −19.14 LUFS, −2.10 dBTP · −19.03 LUFS, −2.10 dBTP; 0 clicks each |
@@ -249,7 +249,7 @@ suffixes. Tests for the filmcheck tool: `cd tools/filmcheck && blood test --engi
   the 3D film the cut detector matched the single cut (frame 60, −1.00 ms) and `--cues` matched
   the 2.0 s cue (1.0 ms). `bloodweave qa` runs both from the plan's cut times.
 - Video QA reports 4 frozen-frame warnings on the 2D film and 1 on the 3D film (frames 89–119,
-  the rest hold); both pass.
+  the landing and rest hold); both pass.
 - The frames of neither film were reviewed one by one; automated checks covered all of them.
 - 3D render cost scales with samples: 120 frames at 1080p30 took 59.0 s at spp 16 / 2 denoise
   passes and 104.6 s at spp 32 / 3 denoise passes (~1.1 fps).

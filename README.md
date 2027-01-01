@@ -22,7 +22,7 @@ Zero text-to-video. Zero generative pixels. Every frame and every sample comes f
   <a href="LICENSE"><img alt="licence" src="https://img.shields.io/badge/licence-MIT-5ad1e6"></a>
   <img alt="blood" src="https://img.shields.io/badge/blood-0.0.29-ffb454">
   <img alt="bloodshot" src="https://img.shields.io/badge/bloodshot-dev%20cecea40-f2e9d8">
-  <img alt="master" src="https://img.shields.io/badge/master-1080p60%20h264%20%2B%20AAC-0e1418">
+  <img alt="master" src="https://img.shields.io/badge/master-1080p30%20%2F%2060%20h264%20%2B%20AAC-0e1418">
 </p>
 
 ---
@@ -93,11 +93,11 @@ clang, NVIDIA RTX 3070, 16 threads, 40 GB RAM. Raw JSON is in
 | Gate | Command | Result |
 |---|---|---|
 | Plan | `./tools/bloodweave check amber-at-rest` | **PASS** · 2 shots, 2 scenes, 1 cut, 133 checks, 0 findings; `--cuts` prints `2.0` |
-| Verifier | `./tools/bloodweave verify amber-at-rest` | **CLEAN** · 120 frames, 0 findings, 0 warnings, 21 ms |
+| Verifier | `./tools/bloodweave verify amber-at-rest` | **CLEAN** · 120 frames, 0 findings, 0 warnings, 21–22 ms |
 | Lint | `./tools/bloodweave raw amber-at-rest --lint --json --from f0 --to f30` | clean · 30 frames, 0 defects, 21 ms |
 | Render | `./tools/bloodweave render amber-at-rest` (`--preset print`) | 120 frames at 1920×1080 @ 30 fps in **104.6 s** (~1.1 fps), 1 trace per frame, 180° in-path shutter, dedup 0/120 |
 | Master | `out/final.mp4` | 3,475,654 bytes · H.264 1920×1080 @ 30 fps + AAC 48 kHz stereo · 4.000 s · ~7.0 Mb/s |
-| Video QA | `qa --video out/final.mp4 --json` | **passed** · peak general flashes 2/s, red 1/s, violations 0, black head/tail 0, warnings 1 (frozen span frames 89–119, the rest hold) |
+| Video QA | `qa --video out/final.mp4 --json` | **passed** · peak general flashes 2/s, red 1/s, violations 0, black head/tail 0, warnings 1 (frozen span frames 89–119, the landing and rest hold) |
 | Audio QA | `qa --audio out/audio.wav --json` | **passed** · −19.03 LUFS, −2.10 dBTP, LRA 0.01 LU, clicks 0, clipped 0, edges quiet, 11/11 checks true |
 | Cut detector | `qa --video out/final.mp4 --sync out/audio.wav --json` | **passed** · 1 cut detected, 1 matched, median offset −1.00 ms (frame 60, cut 2.0000 s, onset 2.0010 s) |
 | Cue sync | `./tools/bloodweave qa amber-at-rest` → `out/qa-cues.json` (cue `2.0`) | **passed** · 1/1 cue matched, delta 1.0 ms |
@@ -123,7 +123,7 @@ After those fixes: verifier CLEAN with 0 findings and 0 warnings, audio QA 11/11
 | 1:1 crop at spp 16 / 2 denoise passes: fine speckle on the sphere shadow side and disc edge | Low sample count | spp 32, denoise 3; render 59.0 s → 104.6 s; speckle gone at 1:1 |
 
 The verifier reported no findings on the first build of the 3D film. Video QA passes with one
-frozen-span warning on frames 89–119: the sphere, camera and type come to rest at 3.0 s and hold.
+frozen-span warning on frames 89–119: the landing at 3.0 s and the rest hold to the end.
 
 ---
 

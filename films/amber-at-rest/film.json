@@ -36,7 +36,7 @@
       "start_s": 0.0,
       "end_s": 2.0,
       "world": "A dark blue-grey cyclorama sweep lit by a warm key from front left and a cool rim from back right",
-      "summary": "An amber glaze sphere rests left of centre; the camera arcs right and rises; only corner labels sit over the plate."
+      "summary": "An amber glaze sphere rests left of centre; the camera arcs right and rises; only small mono labels sit in the dark top band."
     },
     {
       "id": "rest",
@@ -57,7 +57,7 @@
       "end_s": 2.0,
       "start_beat": 0,
       "end_beat": 4,
-      "camera": "One 50 mm lens on a full-frame 24 mm sensor, f/4; the camera arcs 30 degrees right and rises from 0.62 m to 0.86 m while pushing in 0.10 m; 180-degree in-path shutter",
+      "camera": "One 50 mm lens on a full-frame 24 mm sensor, f/4; the camera arcs 23 degrees right around the sphere and rises from 0.62 m to 0.86 m while pushing in 0.19 m; 180-degree in-path shutter",
       "lighting": "Warm area key from front left (1.6 x 1.3 m), cool blue rim from back right (0.8 x 1.2 m), deep blue-grey cyclorama, linear exposure 1.15",
       "story": "A single amber sphere holds the frame to the left of a cyan floor disc while the camera moves; its weight is shown by the soft shadow it throws.",
       "seen": "A glossy amber sphere sits near the centre of a dark blue-grey studio sweep; a soft shadow falls back and to the right; the camera slowly arcs right and lifts; small mono labels sit in the dark top band; no large type.",
