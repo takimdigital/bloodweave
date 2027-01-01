@@ -2,14 +2,15 @@
 
 The short demo films are 10 seconds (2D) and 4 seconds (3D). The first long film is **One Clock**
 (`films/one-clock/`): 120.0 s, 1920×1080 @ 30 fps, 120 BPM, 240 beats, 60 bars, 4 acts, 12 scenes,
-24 shots, 23 cuts, 285 audio cues. It went through the whole ladder on this machine and is the
-measured reference for this reference page. `filmcheck` enforces the long-form rules (acts,
-scenes, coverage, read-hold, holds) with 12 VM tests.
+24 shots, 23 cuts, 285 audio cues, 24 narration lines. It went through the whole ladder on this
+machine and is the measured reference for this reference page. `filmcheck` enforces the
+long-form rules (acts, scenes, coverage, read-hold, holds, narration plan) with 16 VM tests.
 
-> **Status.** Measured on One Clock (2D, 2 minutes, Windows 10 / RTX 3070): plan PASS (2125
-> checks, 0 findings), verifier CLEAN (3600 frames, 690 ms), render 3600 frames in 321.9 s
-> (~11.1 fps), audio 2.8 s, QA 79 s, master 345.6 MB. Not measured: a 3D long film, chaptered
-> multi-part rendering, and human playback review of the full film.
+> **Status.** Measured on One Clock (2D, 2 minutes, Windows 10 / RTX 3070): plan PASS (2221
+> checks, 0 findings), verifier CLEAN (3600 frames, 668 ms), render 3600 frames in 320.1 s
+> (~11.2 fps), audio 1.0 s (score + narration), QA 81 s, master 345.7 MB. Not measured: a 3D long
+> film, chaptered multi-part rendering, human playback review of the full film, and listening
+> tests of the narration.
 
 ## 1. When short stops
 
@@ -123,18 +124,30 @@ warnings. Do not declare moving shots as holds to silence the metric.
   ticks 660 Hz at −19 dB, cut ticks 880 Hz at −15 dB (−14 dB at scene cuts every 20 beats, −12 dB
   at act turns on beats 60, 120 and 180); risers into cuts with lead 0.35 / 0.50 / 0.80 s at
   −30 / −28 / −25 dB; impacts on cuts with pitch 0.72 / 0.82 / 1.00 at −22 / −19 / −15 dB;
-  pan `−0.45 + 0.9 × beat/240`; `master_clean(-19.0, -2.0)` once. Full WAV: −19.09 LUFS,
-  −2.10 dBTP, 11/11 audio QA checks; synthesis 2.8 s.
-- **Quiet edges.** First cue on beat 1 (0.5 s), last on beat 239 (119.5 s); edges −90.55 and
-  −89.96 dBFS. No cue in the first or last 20 ms.
+  pan `−0.45 + 0.9 × beat/240`; `master_clean(-19.0, -2.0)` once. Full WAV with narration:
+  −19.00 LUFS, −2.10 dBTP, 11/11 audio QA checks; `bloodweave audio` 1.0 s. The tick-only score
+  measured −19.09 LUFS, −2.10 dBTP, 11/11.
+- **Narration at length.** One Clock carries 24 TTS lines, one per shot (87.4 s of speech), listed
+  in `audio.voice.lines` and built by `./tools/bloodweave voice one-clock` into
+  `voice/voice.wav` (23,040,044 bytes). The film mixes that track at −15.0 dB before the master:
+  speech windows read −21.65 dBFS RMS (tick-only master −22.79 dBFS), the voice sits about 12 dB
+  above the ticks while speaking, and the ticks sit 11.1 dB below the tick-only master (plain
+  tick peak −13.1 dBFS in the gaps). Lines start 0.4 s after each cut and end before the next
+  cut; 21 of
+  24 needed no time-fit, three needed 1.010–1.059×. Flow and measured balance: reference 05, §7.
+- **Quiet edges.** First cue on beat 1 (0.5 s), last on beat 239 (119.5 s); first narration line
+  at 0.4 s, last ends at 119.872 s; edges −90.25 and −89.88 dBFS. No cue or voice in the first or
+  last 20 ms.
 - **Cue sync** at length: `--cues` accepts the whole comma list. One Clock passes 23 cut times from
-  `filmcheck --cuts`: 23/23 matched within ±150 ms. 22 cues report delta 1.0 ms. Cue 20.0 reports
-  frame 601 (20.033 s) and delta −32.33 ms because QA pairs the onset with the frame of the
-  strongest luma step in ±150 ms, and that cut's step is soft; the audio onset is 20.001 s.
-  Check `audio_ms` before you change a mix. The `--sync` cut detector found **0** of the 23 cuts:
-  these ink-to-ink cuts are far below its luma-step floor. Report it as `cuts: 0`, not as proof.
-- For music and voice, the upstream `Score` and `MixGraph` tools exist (reference 05, §6). Not used
-  in this repo yet.
+  `filmcheck --cuts`: 23/23 matched within ±150 ms. 20 cues report delta 1.0 ms, cues 55.0 and
+  65.0 report 0.0 ms, and cue 20.0 reports frame 601 (20.033 s) and delta −32.33 ms because QA
+  pairs the onset with the frame of the strongest luma step in ±150 ms, and that cut's step is
+  soft; the audio onset is 20.001 s. Check `audio_ms` before you change a mix. The `--sync` cut
+  detector found **0** of the 23 cuts: these ink-to-ink cuts are far below its luma-step floor.
+  Report it as `cuts: 0`, not as proof.
+- For music, the upstream `Score` and `MixGraph` tools exist (reference 05, §6). Not used in this
+  repo yet. Narration uses BloodWeave's own flow (`tools/voice.py` + `Track.mix_buffer`, reference
+  05, §7), not `MixGraph`.
 
 ## 7. Rendering and reviewing in ranges
 
@@ -144,8 +157,8 @@ warnings. Do not declare moving shots as holds to silence the metric.
   sheet, then 8 full-size previews to check detail. One Clock's hero frames are listed in its
   `film.json`.
 - Render the full master once, with `--preset print`, from a state that passed `verify`.
-- Cost: 3600 frames at 1920×1080 @ 30 fps with 8 shutter taps took **321.9 s** (5 min 22 s,
-  ~11.1 fps) on the RTX 3070; dedup 0/3600; the master is 345,645,905 bytes (23.0 Mb/s). The
+- Cost: 3600 frames at 1920×1080 @ 30 fps with 8 shutter taps took **320.1 s** (5 min 20 s,
+  ~11.2 fps) on the RTX 3070; dedup 0/3600; the master is 345,658,724 bytes (23.0 Mb/s). The
   render is linear in frames: 600 frames at 1080p60 on the demo took 51.3 s (~11.6 fps). Estimate
   from a range on your own machine.
 - Determinism: two renders of frames 600–629 decoded to the same frame MD5
@@ -165,8 +178,8 @@ warnings. Do not declare moving shots as holds to silence the metric.
   (24 hero frames from the master, 4×6 at 480×270), 12 stills at 1920×1080, `preview-720p.mp4`,
   and `verify.json`, `qa-video.json`, `qa-audio.json`, `qa-sync.json`, `qa-cues.json`.
 - Preview bitrate: FFmpeg scale 1280×720 Lanczos, libx264 preset slow. CRF 17 gave 18.8 MB for
-  120 s (template CRF for 4–10 s clips); **CRF 20, AAC 128k gave 6.1 MB**, CRF 22 gave 3.6 MB.
-  Stay under ~10 MB; lower the bitrate, not the resolution.
+  120 s (template CRF for 4–10 s clips); **CRF 20, AAC 128k gave 6,099,862 bytes (6.1 MB)**,
+  CRF 22 gave 3.6 MB. Stay under ~10 MB; lower the bitrate, not the resolution.
 - `README.md` results table lists shots, scenes, acts, checks and the QA numbers actually
   measured. Keep the master out of git.
 
@@ -174,17 +187,19 @@ warnings. Do not declare moving shots as holds to silence the metric.
 
 | Part | Status |
 |---|---|
-| `film.json` acts / scenes / shot coverage / read-hold rules | Implemented in `filmcheck`; exercised by One Clock (4 acts, 12 scenes, 24 shots, 2125 checks, 0 findings) and 12 VM tests |
+| `film.json` acts / scenes / shot coverage / read-hold rules | Implemented in `filmcheck`; exercised by One Clock (4 acts, 12 scenes, 24 shots, 2221 checks, 0 findings) and 16 VM tests |
 | Scene / act checks on a long plan | Measured: One Clock passed on first run |
 | Intentional holds (`holds[]`, `--holds`, `--hold`) | Implemented in `filmcheck` (3 new VM tests) and `bloodweave qa`; measured on One Clock: 23 → 20 freeze warnings |
-| Verifier at length | Measured: 3600 frames, CLEAN, 0 findings, 0 warnings, 690 ms |
+| Narration plan (`audio.voice`, `voice.*`) | Implemented in `filmcheck` (4 VM tests); measured on One Clock: 24 lines, 0 findings, 2221 checks |
+| TTS narration track at length (`tools/voice.py`, FreeLLMAPI) | Measured on One Clock: 24 lines, 87.4 s speech, `voice.wav` 23,040,044 bytes, 3 lines time-fitted ≤ 1.059×, `bloodweave audio` 1.0 s; not listened to |
+| Verifier at length | Measured: 3600 frames, CLEAN, 0 findings, 0 warnings, 668 ms (`audio_qa` passed) |
 | Rendering in ranges | Measured on 2D long film: 90 frames in 8.3 s; 30 frames in 3.6 s; decoded frames deterministic |
-| Full 3600-frame render, audio and QA | Measured on One Clock: 321.9 s render, 2.8 s audio, 79 s QA, 346 MB master |
+| Full 3600-frame render, audio and QA | Measured on One Clock: 320.1 s render, 1.0 s audio, 81 s QA, 346 MB master |
 | Cue sync at length | Measured: 23/23 cues within ±150 ms; cut detector sees 0 cuts on these 2D typographic cuts |
 | Frozen-span warnings on quiet 2D type | Measured: 23 warnings (3226 / 3600 frames) before holds, 20 (2708) after; advisory, `--strict-health` would fail |
 | Multi-minute 3D film, memory and disk in one run | Not measured; 3D is verified only on the 4 s film |
 | Chaptered render + `movie join` | Not measured on a long film |
-| Music `Score`, `MixGraph`, voice-over, loops | Upstream tools; not used in this repo yet |
+| Music `Score`, `MixGraph`, loops | Upstream tools; not used in this repo yet |
 
 Treat the long film as a sequence of proven short steps: a plan that passes `filmcheck`, every
 frame verified CLEAN, stills approved, then one master and one QA run.

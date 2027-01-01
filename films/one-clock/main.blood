@@ -5,6 +5,8 @@
 namespace bloodshot.one_clock
 
 priv const BPM: f64 = 120.0
+priv const VOICE_ENV: str = "BLOODWEAVE_VOICE"
+priv const VOICE_GAIN_DB: f32 = -15.0
 priv const BEATS: u64 = 240u64
 priv const DURATION_NS: u64 = 120_000_000_000u64
 priv const SHOT_NS: u64 = 5_000_000_000u64
@@ -705,7 +707,7 @@ impl bloodshot.Painter for Sheet {
     }
 }
 
-priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Sheet> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Sheet> needs { std.sys.Fs, std.sys.Env, bloodshot.TextHost } fails { bloodshot.Error } {
     let g0 = clock()
     let rig = Sheet {
         top_w: bloodshot.exact_advance("120 BPM / 240 BEATS", 13.0, ui.FACE_MONO)
@@ -758,6 +760,13 @@ priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Sheet> needs { std.sys
                     track.add_harmonic_tick(t, 440.0, pan, -25.0)
                 }
             }
+            // Narration: the TTS voice track built by tools/voice.py (48 kHz stereo, lines placed
+            // on their shot marks) rides on the same clock. It is read only when the launcher
+            // points BLOODWEAVE_VOICE at films/<slug>/voice/voice.wav.
+            if std.sys.Env.var(VOICE_ENV) is .Some(voice_path) && voice_path.len() > 0u64 {
+                let voice = bloodshot.read_wav(voice_path)?
+                track.mix_buffer(voice, 0u64, VOICE_GAIN_DB)
+            }
             bloodshot.write_wav_i16(wav, track.master_clean(-19.0, -2.0))?
             [bloodshot.AudioClip.single(wav)]
         }
@@ -776,7 +785,7 @@ priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Sheet> needs { std.sys
 }
 
 /// One Clock with its default inputs, for tools that need a Scene value.
-pub fn one_clock_scene() -> bloodshot.Scene<Sheet> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+pub fn one_clock_scene() -> bloodshot.Scene<Sheet> needs { std.sys.Fs, std.sys.Env, bloodshot.TextHost } fails { bloodshot.Error } {
     build_scene(.Some("target/one_clock.wav"))?
 }
 

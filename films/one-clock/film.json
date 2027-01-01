@@ -1481,7 +1481,109 @@
     "bpm": 120,
     "target_lufs": -19.0,
     "true_peak_dbtp": -2.0,
-    "mastering": "bloodshot audio.sfx.Track.master_clean(-19.0, -2.0), no room tone; first tick on beat 1 (0.5 s), last tick on beat 239 (119.5 s); a tick on every beat, a riser and an impact on every cut (every 10 beats), larger accents on act turns (beats 60, 120, 180)",
+    "mastering": "bloodshot audio.sfx.Track.master_clean(-19.0, -2.0), no room tone; first tick on beat 1 (0.5 s), last tick on beat 239 (119.5 s); a tick on every beat, a riser and an impact on every cut (every 10 beats), larger accents on act turns (beats 60, 120, 180); narration: 24 FreeLLMAPI TTS lines, one per shot at shot start + 0.4 s, mixed into the track at 0.0 dB before the master",
+    "voice": {
+      "provider": "freellmapi",
+      "gain_db": -15.0,
+      "lines": [
+        {
+          "at_s": 0.4,
+          "text": "One Clock. A plan before a picture."
+        },
+        {
+          "at_s": 5.4,
+          "text": "Sixty bars. Four beats to a bar."
+        },
+        {
+          "at_s": 10.4,
+          "text": "Twenty-four shots. Named and timed before code."
+        },
+        {
+          "at_s": 15.4,
+          "text": "Whole beats. Every cut lands on the grid."
+        },
+        {
+          "at_s": 20.4,
+          "text": "Four acts: plan, picture, sound, gates."
+        },
+        {
+          "at_s": 25.4,
+          "text": "Plan pass. Every rule holds before a frame."
+        },
+        {
+          "at_s": 30.4,
+          "text": "One clock. A pure function from time to frame."
+        },
+        {
+          "at_s": 35.4,
+          "text": "Drawn from time. The same frame every run."
+        },
+        {
+          "at_s": 40.4,
+          "text": "Nineteen twenty by ten eighty. Thirty frames a second."
+        },
+        {
+          "at_s": 45.4,
+          "text": "Measure once. Text is measured before the first frame."
+        },
+        {
+          "at_s": 50.4,
+          "text": "Look first. Stills come before the full render."
+        },
+        {
+          "at_s": 55.4,
+          "text": "On the beat. A hard cut starts a new frame."
+        },
+        {
+          "at_s": 60.4,
+          "text": "A cue per cut: tick, riser and impact."
+        },
+        {
+          "at_s": 65.4,
+          "text": "One tick per beat. Silence is the default."
+        },
+        {
+          "at_s": 70.4,
+          "text": "Quiet edges. Twenty milliseconds of silence at each end."
+        },
+        {
+          "at_s": 75.4,
+          "text": "Anticipation. A riser lifts the ear into the cut."
+        },
+        {
+          "at_s": 80.4,
+          "text": "Master once. One pass sets loudness and true peak."
+        },
+        {
+          "at_s": 85.4,
+          "text": "Minus nineteen LUFS. True peak under minus two."
+        },
+        {
+          "at_s": 90.4,
+          "text": "Check every frame. The verifier reads thirty-six hundred."
+        },
+        {
+          "at_s": 95.4,
+          "text": "Four QA gates: picture, sound, detector, cue."
+        },
+        {
+          "at_s": 100.4,
+          "text": "Thirty-six hundred frames. Rendered once, deterministic."
+        },
+        {
+          "at_s": 105.4,
+          "text": "Same film twice. Same seed, same sound."
+        },
+        {
+          "at_s": 110.4,
+          "text": "Every gate passed: six gates, all green."
+        },
+        {
+          "at_s": 115.4,
+          "text": "One Clock: plan, picture, sound, gates."
+        }
+      ]
+    },
     "cues": [
       {
         "t_s": 0.5,

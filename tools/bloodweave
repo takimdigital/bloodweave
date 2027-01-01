@@ -5,6 +5,7 @@
 #   check  <slug>            validate films/<slug>/film.json with the Blood filmcheck tool
 #   verify <slug> [flags]    sync the film into the engine, build and run the CPU verifier
 #   render <slug> [out] [flags]  render the master mp4 (default out: films/<slug>/out/final.mp4)
+#   voice  <slug> [flags]    generate the narration track: TTS lines -> films/<slug>/voice/voice.wav
 #   audio  <slug> [wav]      export the mastered WAV (default: films/<slug>/out/audio.wav)
 #   qa     <slug>            run video, audio, sync and cue QA, JSON into films/<slug>/out/
 #                            (cut times and intentional holds come from film.json via filmcheck)
@@ -16,6 +17,7 @@
 # Environment:
 #   BLOODSHOT_DIR   Bloodshot engine checkout (default: $HOME/.bloodweave/bloodshot)
 #   BLOOD_BIN       Blood compiler (default: blood on PATH, else the engine's own compiler)
+#   BLOODWEAVE_VOICE  set by this script for verify/audio/render/raw when films/<slug>/voice/voice.wav exists
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -89,6 +91,7 @@ cmd_verify() {
   shift || true
   need_engine
   sync_film "$slug"
+  tell_voice "$slug"
   "$ENGINE/scripts/bloodshot" verify "$(film_name "$slug")" "$@"
 }
 
@@ -113,11 +116,41 @@ cmd_render() {
       --preset|--preset=*|--draft) keep_print=0 ;;
     esac
   done
+  tell_voice "$slug"
   if [ "$keep_print" = "1" ]; then
     "$ENGINE/scripts/bloodshot" render "$name" "$out" --preset print "$@"
   else
     "$ENGINE/scripts/bloodshot" render "$name" "$out" "$@"
   fi
+}
+
+# Point the film at its narration track when one has been built, so `verify`, `audio`, `render`
+# and `raw` mix it into the score (the film reads BLOODWEAVE_VOICE).
+tell_voice() {
+  local slug="$1" dir vw
+  dir="$(film_dir "$slug")"
+  vw="$dir/voice/voice.wav"
+  if [ -f "$vw" ]; then
+    export BLOODWEAVE_VOICE="$vw"
+    return 0
+  fi
+  unset BLOODWEAVE_VOICE
+  if [ -f "$dir/film.json" ] && grep -q '"voice"' "$dir/film.json"; then
+    printf 'bloodweave: note: %s plans narration but %s is missing; run: bloodweave voice %s\n' "$slug" "$vw" "$slug" >&2
+  fi
+  return 0
+}
+
+cmd_voice() {
+  local slug="${1:-}"
+  [ -n "$slug" ] || die "usage: bloodweave voice <slug> [--force] [--no-tts]"
+  shift || true
+  local py
+  if command -v python >/dev/null 2>&1; then py=python; elif command -v python3 >/dev/null 2>&1; then py=python3; else
+    die "python not found; install Python 3 to run tools/voice.py"
+  fi
+  [ -f "$(film_dir "$slug")/film.json" ] || die "no plan at $(film_dir "$slug")/film.json"
+  "$py" "$ROOT/tools/voice.py" "$slug" "$@"
 }
 
 cmd_audio() {
@@ -129,9 +162,14 @@ cmd_audio() {
   local name out
   name="$(film_name "$slug")"
   out="${1:-$(film_dir "$slug")/out/audio.wav}"
+  case "$out" in
+    /*|[A-Za-z]:*) ;;
+    *) out="$(pwd)/$out" ;;
+  esac
   mkdir -p "$(dirname "$out")" || die "cannot create output folder"
   ensure_built "$name"
-  "$ENGINE/target/$name$EXE" --audio-out "$out"
+  tell_voice "$slug"
+  ( cd "$ENGINE" && "./target/$name$EXE" --audio-out "$out" )
 }
 
 cmd_qa() {
@@ -229,6 +267,7 @@ cmd_raw() {
   local name
   name="$(film_name "$slug")"
   ensure_built "$name"
+  tell_voice "$slug"
   ( cd "$ENGINE" && "./target/$name$EXE" "$@" )
 }
 
@@ -247,6 +286,7 @@ Usage: ./tools/bloodweave <command> [args]
   check  <slug>            validate films/<slug>/film.json with the Blood filmcheck tool
   verify <slug> [flags]    sync the film into the engine, build and run the CPU verifier
   render <slug> [out] [flags]  render the master mp4 (default out: films/<slug>/out/final.mp4)
+  voice  <slug> [flags]    generate narration lines (FreeLLMAPI TTS) and films/<slug>/voice/voice.wav
   audio  <slug> [wav]      export the mastered WAV (default: films/<slug>/out/audio.wav)
   qa     <slug>            run video, audio, sync and cue QA, JSON into films/<slug>/out/
   beats  <slug> [dir]      render beat and midpoint stills (default: films/<slug>/out/beats)
@@ -255,8 +295,11 @@ Usage: ./tools/bloodweave <command> [args]
   doctor                   print the paths and tools this script will use
 
 Environment:
-  BLOODSHOT_DIR   Bloodshot engine checkout (default: $HOME/.bloodweave/bloodshot)
-  BLOOD_BIN       Blood compiler (default: blood on PATH, else the engine's own compiler)
+  BLOODSHOT_DIR     Bloodshot engine checkout (default: $HOME/.bloodweave/bloodshot)
+  BLOOD_BIN         Blood compiler (default: blood on PATH, else the engine's own compiler)
+  FREELLMAPI_KEY    FreeLLMAPI key, needed only by `voice` to call TTS
+  FREELLMAPI_URL    FreeLLMAPI gateway (default http://127.0.0.1:31415/v1)
+  BLOODWEAVE_VOICE  set by this script for verify/audio/render/raw when voice/voice.wav exists
 EOF
 }
 
@@ -266,6 +309,7 @@ case "$cmd" in
   check) cmd_check "$@" ;;
   verify) cmd_verify "$@" ;;
   render) cmd_render "$@" ;;
+  voice) cmd_voice "$@" ;;
   audio) cmd_audio "$@" ;;
   qa) cmd_qa "$@" ;;
   beats) cmd_beats "$@" ;;

@@ -11,7 +11,7 @@ gates in order, what each one reads and writes, and how the media kit is built.
 | 2 | Verifier | `./tools/bloodweave verify <slug>` | `CLEAN (N frames, 0 findings)` |
 | 3 | Stills | `./tools/bloodweave stills <slug> f108,f258` | a person approves the look |
 | 4 | Render | `./tools/bloodweave render <slug>` | exit 0, expected frame count and size |
-| 5 | Audio | `./tools/bloodweave audio <slug>` then `./tools/bloodweave qa <slug>` | `passed: true`, all 11 checks true |
+| 5 | Audio | `./tools/bloodweave voice <slug>` (narration, when planned), `./tools/bloodweave audio <slug>`, then `./tools/bloodweave qa <slug>` | `passed: true`, all 11 checks true |
 | 6 | Video QA | `./tools/bloodweave qa <slug>` → `out/qa-video.json` | `passed: true`, no flash violations |
 | 7 | QA (sync, cues) | `./tools/bloodweave qa <slug>` → `out/qa-sync.json`, `out/qa-cues.json` | cues within ±150 ms; `--sync` reported as it is |
 | 8 | Eyes | view stills / contact sheet / preview | no visible defect |
@@ -24,13 +24,17 @@ launcher reads them with `filmcheck --holds` and passes each range as `--hold FR
 three picture passes. Its summary prints the video warning count, e.g.
 `video: "passed":true warnings=20`, and one `holds:` line when holds were passed.
 
+When the plan has `audio.voice` and `films/<slug>/voice/voice.wav` exists, the launcher exports
+`BLOODWEAVE_VOICE` so `verify`, `audio`, `render` and `raw` include the narration;
+`./tools/bloodweave voice <slug>` builds that file (reference 05, §7). `stills` never uses it.
+
 ## 2. Plan gate (`filmcheck`)
 
 Covered in reference 01. Results: The Quiet Interval — 4 shots, 2 scenes, 3 cuts, 209 checks, 0
 findings; Amber, at Rest — 2 shots, 2 scenes, 1 cut, 133 checks, 0 findings (`--cuts` prints
-`2.0`); One Clock — 24 shots, 12 scenes, 23 cuts, 2125 checks, 0 findings, 4 holds (`--holds`
-prints `25.0..30.0,45.0..50.0,87.6..90.0,115.6..120.0`). The checker's 12 tests run in the Blood VM:
-`cd tools/filmcheck && blood test --engine vm`.
+`2.0`); One Clock — 24 shots, 12 scenes, 23 cuts, 2221 checks, 0 findings, 4 holds, 24 voice
+lines (`--holds` prints `25.0..30.0,45.0..50.0,87.6..90.0,115.6..120.0`). The checker's 16 tests
+run in the Blood VM: `cd tools/filmcheck && blood test --engine vm`.
 
 ## 3. Verifier gate
 
@@ -63,11 +67,14 @@ defect family on its first build. Its `audit` counters read `min_font_pt: 12.0` 
 timeline, **not** the 3D plate. Plate quality and in-path motion rest on stills, 1:1 crops and
 video QA.
 
-One Clock (2D, 120 s, 3600 frames): `CLEAN (3600 frames, 0 findings)` with 0 warnings in 690 ms
-(`verify.json`; the render's own re-check printed 666 ms). `max_shutter_step_px` 4.64,
-`max_frame_step_px` 74.22 (the declared cut jumps), `peak_quads` 69 of 4096,
-`min_font_pt` 12.0, `max_pad_asymmetry_pt` 133.62. The verifier audits all 3600 frames of a 2D
-film; the 690 ms shows CPU verification is not the bottleneck at length.
+One Clock (2D, 120 s, 3600 frames): `CLEAN (3600 frames, 0 findings)` with 0 warnings in 668 ms
+(`bloodweave verify one-clock --json > verify.json`, which also runs audio QA: `audio_qa` passed at
+−19.00 LUFS with the narration mixed in; the render's own re-check printed 696 ms).
+`max_shutter_step_px` 4.64, `max_frame_step_px` 74.22 (the declared cut jumps), `peak_quads` 69
+of 4096, `min_font_pt` 12.0, `max_pad_asymmetry_pt` 133.62. The verifier audits all 3600 frames of
+a 2D film and builds the soundtrack before checking it; the 668 ms shows CPU verification is not
+the bottleneck at length. `verify` includes the narration only when the launcher exports
+`BLOODWEAVE_VOICE` (it does when `films/one-clock/voice/voice.wav` exists).
 
 `./scripts/bloodshot verify <film> --json`, `./scripts/bloodshot inspect <film> f34` (layout JSON),
 `./scripts/bloodshot scout <film>` and `./target/<film> --lint --json` are the upstream inspection
@@ -112,10 +119,12 @@ tools for digging into a finding.
   spp 16 / denoise 2 took 59.0 s (~2.0 fps) but showed mild speckle in 1:1 crops. Render time
   scales with samples per pixel, not with shutter taps.
 - One Clock master (2D long form, `render one-clock`): 3600 frames, 1920×1080 @ 30 fps, 8 shutter
-  taps, Hann 180°, dedup 0/3600, **321.9 s** (5 min 22 s, ~11.1 fps), 345,645,905 bytes, 23.0 Mb/s,
-  H.264 + AAC 48 kHz stereo, 120.000 s. A 90-frame range [600..690) took 8.3 s (~10.8 fps); a
-  30-frame range 3.6 s. Two 30-frame renders of [600..630) decoded to the same frame MD5
-  (`b07d3cbe…`) and the same size (2,909,475 bytes).
+  taps, Hann 180°, dedup 0/3600, **320.1 s** (5 min 20 s, ~11.2 fps), 345,658,724 bytes,
+  23.0 Mb/s (video 22.8 Mb/s, AAC audio 255 kb/s), H.264 + AAC 48 kHz stereo, 120.000 s. The
+  master decodes to 5,760,000 audio frames; decoded PCM matches `out/audio.wav` (correlation
+  1.0000 in speech). A 90-frame range [600..690) took 8.3 s (~10.8 fps); a 30-frame range 3.6 s.
+  Two 30-frame renders of [600..630) decoded to the same frame MD5 (`b07d3cbe…`) and the same size
+  (2,909,475 bytes).
 - `--from fA --to fB` end is exclusive. Ranges are the fastest way to check motion and audio on a
   section before the full render.
 - Upstream modes not used here: `--draft` (960×540, 30 fps, 1 tap, no audio) and `--previs`
@@ -193,14 +202,19 @@ Covered in reference 05. Demo:
   `matched: 1`, median offset −1.00 ms (worst frame 60, cut 2.0000 s, onset 2.0010 s). The 3D
   film has a bright-frame cut the detector can see; its `qa-sync.json` is tracked.
 
-One Clock (2D long form, 3600 frames, 285 cues):
+One Clock (2D long form, 3600 frames, 285 cues, 24 narration lines):
 
-- `qa --audio out/audio.wav --json` → `passed: true`, integrated −19.09 LUFS, max momentary
-  −11.68 LUFS, true peak −2.10 dBTP, LRA 3.29 LU, RMS −22.26 dBFS, crest 20.16 dB, stereo
-  correlation 0.9208, clicks 0, clipped 0, edges −90.55 / −89.96 dBFS, 11/11 checks true. Audio
-  synthesis took 2.774 s; the WAV is 5,760,000 frames (23,040,044 bytes).
+- `qa --audio out/audio.wav --json` → `passed: true`, integrated −19.00 LUFS, max momentary
+  −12.71 LUFS, true peak −2.10 dBTP, LRA 3.73 LU, RMS −22.48 dBFS, crest 20.38 dB, stereo
+  correlation 0.9888, sub/side −71.35 dB, clicks 0, clipped 0, edges −90.25 / −89.88 dBFS, 11/11
+  checks true. `bloodweave audio` (decode `voice/voice.wav`, mix, master, write) took 1.0 s; the
+  WAV is 5,760,000 frames (23,040,044 bytes). The same score before narration measured −19.09
+  LUFS, max momentary −11.68 LUFS, LRA 3.29 LU, RMS −22.26 dBFS, crest 20.16 dB, correlation
+  0.9208, edges −90.55 / −89.96 dBFS. QA's 11 checks do not measure voice/score balance or
+  masking; the balance measurements are in reference 05, §7.
 - `./tools/bloodweave qa one-clock` → `qa-cues.json`: `passed: true`, 23/23 cues matched in
-  ±150 ms. 22 cues report `delta_ms: 1.0` at the exact cut frame; cue `20.0` reports
+  ±150 ms. 20 cues report `delta_ms: 1.0` at the exact cut frame, cues `55.0` and `65.0` report
+  `0.0`; cue `20.0` reports
   `video_frame: 601`, `video_ms: 20033.3`, `audio_ms: 20001.0`, `delta_ms: -32.33`. Cause: `--cues`
   does not take the frame at the cue time; for each cue it scans the ±150 ms window and picks the
   frame `fi` with the **largest** `|luma[fi] − luma[fi−1]|`. At 20.0 s the cut's luma step is soft
@@ -210,7 +224,7 @@ One Clock (2D long form, 3600 frames, 285 cues):
 - `qa --video out/final.mp4 --sync out/audio.wav --json` → `passed: true`, `cuts: 0`,
   `matched: 0`. None of the 23 ink-to-ink cuts reaches the detector's luma-step floor. Keep the
   JSON, report `cuts: 0`, and do not present it as sync proof.
-- QA wall time for the four passes on 3600 frames: 79 s.
+- QA wall time for the four passes on 3600 frames: 81 s.
 
 ## 8. Media kit
 
@@ -236,9 +250,10 @@ stills at 1920 × 1080; `preview-720p.mp4` 1280 × 720, libx264 CRF 17, AAC 160k
 Long film media kit (`docs/media/one-clock/`): `poster.jpg` 1920 × 1080 of the end card f3540;
 `contact-sheet.jpg` 24 hero frames decoded from the master, tiled 4×6 at 480 × 270 (1920 × 1620);
 12 stills at 1920 × 1080 (one per scene); `preview-720p.mp4` 1280 × 720, libx264 preset slow
-**CRF 20**, AAC 128k → 6,097,816 bytes (CRF 17 gave 18.8 MB; CRF 22 gave 3.6 MB); `verify.json`;
-`qa-video.json`; `qa-audio.json`; `qa-sync.json` (0 cuts); `qa-cues.json` (23/23; 22 at 1.0 ms,
-1 at −32.33 ms).
+**CRF 20**, AAC 128k → 6,099,862 bytes, rebuilt from the narrated master (the tick-only cut at
+CRF 20 gave 6,097,816 bytes; CRF 17 gave 18.8 MB; CRF 22 gave 3.6 MB); `verify.json` (includes
+`audio_qa` at −19.00 LUFS); `qa-video.json`; `qa-audio.json`; `qa-sync.json` (0 cuts);
+`qa-cues.json` (23/23; 20 at 1.0 ms, 2 at 0.0 ms, 1 at −32.33 ms).
 
 Keep `films/<slug>/out/` in `.gitignore` (masters, WAV, QA working files, test ranges).
 
@@ -274,6 +289,9 @@ What worked on this machine (Windows 10 x64, Git Bash, LLVM 22.1.0, RTX 3070):
 | `--cues` shows `video_frame` one frame after the cue and `delta_ms` ≈ −33 ms | Soft cut: QA picked the frame with the strongest luma step in ±150 ms | Check `audio_ms`; no fix needed if the onset is on the cue |
 | 720p preview is 15–20 MB | Template CRF 17 does not fit a long type-and-grain film | Use CRF 20 slow (half the size) or CRF 22; keep 720p |
 | `--stills` fails with missing font | Font not on this host | Upstream uses system fonts; check `references/engine.md` in the checkout |
+| `tools/voice.py` stops after 6 attempts on HTTP 429 | FreeLLMAPI rate limit (Google keys) | Wait a minute and rerun: cached lines are kept; `--no-tts` rebuilds `voice.wav` from cached lines only |
+| `voice.py`: a line does not fit even at 1.30× | Text too long for its window | Shorten the text (fewer commas, one colon) and rerun; `voice.fit` catches most cases at plan time |
+| With narration, ticks are nearly inaudible after mastering | Voice mixed at 0 dB; `master_clean` rescales the whole mix to −19 LUFS | Set the film's `VOICE_GAIN_DB` (and plan `audio.voice.gain_db`) negative (One Clock: −15.0) and compare gaps against a tick-only build (reference 05, §7) |
 | Render fails on a fresh checkout | Engine not set up or no GPU host | Run `./tools/setup.sh`; check `./scripts/bloodshot probe --json` |
 
 ## 11. Delivery checklist
@@ -284,6 +302,6 @@ What worked on this machine (Windows 10 x64, Git Bash, LLVM 22.1.0, RTX 3070):
 - [ ] `qa-video.json`, `qa-audio.json`, `qa-cues.json` saved; all `passed: true`
 - [ ] Intentional still ranges listed in `film.json` `holds[]`; remaining warnings (for example
       frozen spans) explained in the treatment
-- [ ] What was not checked is written down (no human playback; cut detector limits)
+- [ ] What was not checked is written down (no human playback; narration not heard; cut detector limits)
 - [ ] Media kit copied to `docs/media/<slug>/`; master excluded from git
 - [ ] README and TREATMENT numbers match the saved JSON

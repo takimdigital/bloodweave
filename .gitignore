@@ -10,6 +10,9 @@ tools/filmcheck/filmcheck.exe
 # film outputs: masters, WAVs, stills and QA JSON stay local; shared previews live in docs/media/
 films/*/out/
 
+# assembled narration track: rebuilt from the tracked raw lines by `tools/bloodweave voice <slug> --no-tts`
+films/*/voice/voice.wav
+
 # engine checkout if placed inside this repo
 bloodshot/
 bloodshot-*/

@@ -191,8 +191,8 @@ Left out for now (still unmeasured in this repo): simulation and liquids, `rolli
 grain materials, textures and `Tex2D`, HDRIs and `Environment3D`, silk/bounce-card/joint/spot
 lights, SDF sculpting and booleans, glTF import/export, volumes and fog, AOVs, OIDN denoise
 (macOS arm64 only), remote render farm, tracking and the footage CLI, the project render CLI,
-`Score`/`MixGraph` music and voice tools, loops, `--draft`/`--previs` modes, and macOS/Linux
-hosts.
+`Score`/`MixGraph` music tools, `MixGraph.add_voice` (BloodWeave's narration uses `tools/voice.py`
+and `Track.mix_buffer` instead), loops, `--draft`/`--previs` modes, and macOS/Linux hosts.
 
 ## 6. Gotchas worth remembering
 

@@ -168,8 +168,8 @@ Audit counters seen on the demo (clean run): `word_collisions 0`, `pill_crowding
 `peak_quads 25`, `peak_strokes 0`, `peak_shader_rects 0`. Demo step metrics: `max_shutter_step_px`
 5.08 px, `max_frame_step_px` 81.33 px (the cut jump between headline layouts, allowed by `cuts`).
 
-One Clock (clean, first run, 3600 frames): `CLEAN`, 0 findings, 0 warnings, 690 ms; `min_font_pt`
-12.0, `peak_quads` 69 (limit 4096), `peak_tris` 0, `word_collisions` 0, `max_pad_asymmetry_pt`
+One Clock (clean, 3600 frames, narration mixed in): `CLEAN`, 0 findings, 0 warnings, 668 ms;
+`min_font_pt` 12.0, `peak_quads` 69 (limit 4096), `peak_tris` 0, `word_collisions` 0, `max_pad_asymmetry_pt`
 133.62, `max_shutter_step_px` 4.64 px, `max_frame_step_px` 74.22 px. The verifier cost is about
 0.2 ms per frame: length does not strain the CPU verifier.
 

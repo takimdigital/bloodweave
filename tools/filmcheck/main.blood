@@ -92,11 +92,25 @@ pub struct Cue {
 }
 
 @derive(std.Json)
+pub struct VoiceLine {
+    pub at_s: f64,
+    pub text: str,
+}
+
+@derive(std.Json)
+pub struct Voice {
+    pub provider: str = "",
+    pub gain_db: f64 = 0.0,
+    pub lines: Vec<VoiceLine> = [],
+}
+
+@derive(std.Json)
 pub struct Audio {
     pub bpm: f64,
     pub target_lufs: f64,
     pub true_peak_dbtp: f64,
     pub mastering: str = "",
+    pub voice: Option<Voice>,
     pub cues: Vec<Cue>,
 }
 
@@ -401,6 +415,27 @@ priv fn check_film(film: Film) -> Report {
             }
         }
         c.expect(hit, "audio.cue", "cut at ${cut} s has no audio cue within 0.02 s")
+    }
+
+    // 8. Voice plan (optional): narration lines, quiet edges, order and read time.
+    if a.voice is .Some(v) {
+        c.expect(v.lines.len() > 0u64, "voice.lines", "audio.voice lists no lines; remove the block or add { at_s, text } lines")
+        let prev_v: f64 = 0.0
+        for k in 0u64..v.lines.len() {
+            let vl = v.lines[k]
+            let vtag = "voice line ${k + 1u64}"
+            let chars = vl.text.len().to_f64()
+            c.expect(vl.text.len() > 0u64, "voice.text", "${vtag} is empty")
+            c.expect(vl.at_s >= 0.02 && vl.at_s <= dur - 0.02, "voice.edge", "${vtag} at ${vl.at_s} s sits in the first or last 20 ms; keep both file edges quiet")
+            if k > 0u64 {
+                c.expect(vl.at_s > prev_v, "voice.order", "${vtag} at ${vl.at_s} s does not start after the previous line at ${prev_v} s")
+            }
+            let next_v = if k + 1u64 < v.lines.len() { v.lines[k + 1u64].at_s } else { dur - 0.02 }
+            let need = 0.35 + chars / 14.0
+            let room = next_v - vl.at_s
+            c.expect(room + 1e-9 >= need, "voice.fit", "${vtag} has ${room} s before the next line or the film end but needs ${need} s (0.35 s lead + ${chars} chars at 14 chars/s)")
+            prev_v = vl.at_s
+        }
     }
 
     Report {

@@ -159,7 +159,34 @@ Lines under 22 pt (kickers, footers, labels) only need a non-empty `text` and a 
 | `target_lufs` | number | −24..=−12 |
 | `true_peak_dbtp` | number | ≤ −1.0 |
 | `mastering` | string | optional note |
+| `voice` | object | optional narration plan: `provider` (informational), optional `voice`, `model`, `gain_db`, `lines[]` |
 | `cues[]` | array | at least one; each `t_s` inside `[0, duration_s]`, non-decreasing; `kind` in `tick`, `riser`, `impact`, `whoosh`, `chime`, `sweep`, `bed`; optional `accent`, `note` |
+
+### voice (optional narration)
+
+A film with a narrator lists its lines under `audio.voice`; `tools/voice.py` turns them into
+`voice/voice.wav` and the film mixes that track under its score (reference 05, §7). One Clock
+carries 24 lines, one per shot:
+
+```json
+"voice": {
+  "provider": "freellmapi",
+  "gain_db": -15.0,
+  "lines": [
+    { "at_s": 0.4, "text": "One Clock. A plan before a picture." },
+    { "at_s": 5.4, "text": "Sixty bars. Four beats to a bar." }
+  ]
+}
+```
+
+Rules: `voice.lines` is not empty; every line has non-empty `text` (`voice.text`); `at_s` sits in
+`[0.02, duration_s − 0.02]` (`voice.edge`); `at_s` strictly ascends (`voice.order`); and
+`0.35 + chars / 14` seconds must fit between `at_s` and the next line's `at_s` (or
+`duration_s − 0.02`) (`voice.fit`). The estimate is a plan check only: `tools/voice.py` measures
+the real TTS length and refuses a line that cannot fit even after a 1.30× time-fit. Optional
+`voice` / `model` are passed to the gateway. `gain_db` records the voice mix gain the film
+applies (One Clock: −15.0); the film source owns that number as `VOICE_GAIN_DB` and the checker
+does not read `gain_db` — keep the plan and the film equal.
 
 Two cue rules come from the sound QA that will run later:
 
@@ -215,7 +242,7 @@ two 2.0 s shots, cut at beat 4 = 2.0 s).
 
 For acts, scenes and a palette in context, read `films/the-quiet-interval/film.json` (2D),
 `films/amber-at-rest/film.json` (3D, one cut, 133 checks) or `films/one-clock/film.json` (long
-form: 4 acts, 12 scenes, 24 shots, 4 holds, 285 cues, 2125 checks).
+form: 4 acts, 12 scenes, 24 shots, 4 holds, 285 cues, 24 voice lines, 2221 checks).
 
 ## 4. Running `filmcheck`
 
@@ -231,7 +258,7 @@ the engine's own compiler), then runs it on the plan. Direct use:
 cd tools/filmcheck
 blood build
 ./filmcheck ../../films/the-quiet-interval/film.json   # filmcheck.exe on Windows
-blood test --engine vm                                  # 12 VM tests
+blood test --engine vm                                  # 16 VM tests
 ./filmcheck --cuts ../../films/the-quiet-interval/film.json   # 2.5,5.0,7.5
 ./filmcheck --holds ../../films/one-clock/film.json     # 25.0..30.0,45.0..50.0,87.6..90.0,115.6..120.0
 ```
@@ -248,15 +275,18 @@ FAIL filmcheck: my-film - 1 findings across 209 checks
 ```
 
 Rule tags you may see: `json`, `meta.*`, `canvas.*`, `tempo.*`, `acts.*`, `shots.*`, `text.*`,
-`scenes.*`, `holds.*`, `audio.*`.
+`scenes.*`, `holds.*`, `audio.*`, `voice.*` (with `voice` present), `voice.text`, `voice.edge`,
+`voice.order`, `voice.fit`.
 
-The tool's 12 VM tests cover: a clean two-shot plan passes; a late reveal triggers `text.hold`; a
+The tool's 16 VM tests cover: a clean two-shot plan passes; a late reveal triggers `text.hold`; a
 cue at t = 0 triggers `audio.edge`; a cut without a nearby cue triggers `audio.cue`; a loudness
 target outside the range triggers `audio.loudness`; a cut off the beat grid triggers `shots.beats`;
 uncovered scenes trigger `scenes.cover`; bad JSON becomes one `json` finding; `cut_times` returns
 `2.0` for the clean plan and `""` for bad JSON; valid holds pass and `hold_ranges` returns
 `1.5..3.0,3.2..3.8`; a reversed or out-of-film hold triggers `holds.range`; overlapping holds
-trigger `holds.order`.
+trigger `holds.order`; a clean voice plan passes; a voice line at 0 s triggers `voice.edge`; a
+voice line that runs into the next line triggers `voice.fit`; two lines at the same time trigger
+`voice.order`.
 
 ## 5. Preproduction checklist
 
@@ -267,6 +297,8 @@ trigger `holds.order`.
 - [ ] Every line of 22 pt or more passes the read-hold rule
 - [ ] Acts and scenes tile the shots (scenes required above 12 shots)
 - [ ] Intentional still ranges are listed in `holds[]` (ascending, inside the film)
+- [ ] Narration, when planned: `audio.voice.lines` passes `voice.edge`, `voice.order`, `voice.fit`;
+      numbers are spelled as spoken; `tools/voice.py` reports every line inside its window
 - [ ] Audio has a cue on every cut, no cue in the first or last 20 ms, loudness −24..−12 LUFS,
       true peak ≤ −1.0 dBTP
 - [ ] `./tools/bloodweave check <slug>` prints PASS

@@ -2,7 +2,10 @@
 
 Sound in BloodWeave is synthesized in Blood with `audio.sfx.Track`, mastered in the same package,
 written as a 48 kHz stereo WAV and handed to Bloodshot as an `AudioClip`. The picture and the sound
-are built from one clock (the beat grid), so a cue lands where the cut lands.
+are built from one clock (the beat grid), so a cue lands where the cut lands. A film that needs a
+narrator takes a second bus: TTS lines from the local FreeLLMAPI gateway, assembled into
+`films/<slug>/voice/voice.wav` by `tools/voice.py` and mixed into the track before the master
+(§7; proved on One Clock).
 
 Upstream detail: Bloodshot `references/sound.md`; Blood `pkg/audio/` (`sfx/track.blood`,
 `core/buffer.blood`, mastering functions).
@@ -76,10 +79,12 @@ them in one loop over the beats.
 | Pan | all cues | `−0.45 + 0.9 × beat / 240` | left to right over the film |
 | Master | whole film | `master_clean(-19.0, -2.0)` | −19 LUFS target, −2.0 dBTP ceiling |
 
-Measured (`qa-audio.json`): accepted on the first run, 11/11 checks; integrated −19.09 LUFS, max
-momentary −11.68 LUFS, true peak −2.10 dBTP, LRA 3.29 LU, RMS −22.26 dBFS, crest 20.16 dB,
-stereo correlation 0.9208, clicks 0, clipped 0, edges −90.55 / −89.96 dBFS. Synthesis took 2.774 s
-(5,760,000 frames, 23,040,044 bytes).
+Measured (`qa-audio.json`, with the narration of §7): accepted on the first run of each mix,
+11/11 checks; integrated −19.00 LUFS, max momentary −12.71 LUFS, true peak −2.10 dBTP, LRA
+3.73 LU, RMS −22.48 dBFS, crest 20.38 dB, stereo correlation 0.9888, clicks 0, clipped 0, edges
+−90.25 / −89.88 dBFS (5,760,000 frames, 23,040,044 bytes); `bloodweave audio` took 1.0 s. The
+same score without narration measured −19.09 LUFS, max momentary −11.68 LUFS, LRA 3.29 LU, RMS
+−22.26 dBFS, correlation 0.9208, edges −90.55 / −89.96 dBFS.
 
 ## 3. Rules that keep audio QA green
 
@@ -119,6 +124,10 @@ is on beat 1).
   `qa --audio loop2x.wav --loop`; never judge a loop from a single pass.
 - **Balance**: ticks sit between −22 and −14 dB before mastering; risers are support (−30..−26),
   impacts carry the cut (−21..−15).
+- **Voice sits above the score by gain, not by luck.** `master_clean` rescales the whole mix to the
+  target LUFS, so the voice/score balance is the gain set before it
+  (`Track.mix_buffer(voice, 0, gain_db)`); measure voice-active RMS against the tick-only master
+  in the same windows (§7).
 
 ## 4. Measuring cut sync
 
@@ -161,11 +170,13 @@ Two QA forms exist:
 2. List cues on the beat grid, in `film.json` first (`t_s`, `kind`, `accent`, `note`).
 3. Build the track in `build_scene`: ticks first, then risers/impacts, then anything extra. Keep
    the first and last 20 ms empty.
-4. Master, export `out/audio.wav`, run `qa --audio`.
-5. Render the master with audio, run `./tools/bloodweave qa <slug>` (video, audio, sync and cue
+4. Narration (optional): list `audio.voice.lines` in the plan, run `./tools/bloodweave voice <slug>`
+   (§7), then mix `voice.wav` into the track before mastering.
+5. Master, export `out/audio.wav`, run `qa --audio`.
+6. Render the master with audio, run `./tools/bloodweave qa <slug>` (video, audio, sync and cue
    QA). For a long film, `qa-cues.json` lists every cut; check the count and any cue whose
    `video_frame` is not the expected cut frame.
-6. Listen to the compressed MP4 through speakers or headphones before delivery. Automated gates
+7. Listen to the compressed MP4 through speakers or headphones before delivery. Automated gates
    cannot hear masking or taste.
 
 ## 6. Mixing larger scores (upstream tools)
@@ -176,3 +187,80 @@ Two QA forms exist:
   edges), with voice ducking of music and foley (`src/audio/mix.blood`, `references/sound.md`).
 - For voice-over: feed unmastered music from `phrase()`, let the mixer balance the buses, then
   master once.
+- BloodWeave's own narration flow (`tools/voice.py` + `Track.mix_buffer`) is in §7. It uses no
+  `Score` or `MixGraph`; `MixGraph.add_voice` is the upstream alternative.
+
+## 7. Voice-over with TTS (FreeLLMAPI)
+
+Proved on One Clock (24 lines, 120 s). The flow adds a voice bus without changing the score:
+
+1. **Plan it.** In `film.json`, `audio.voice` is optional: `provider` (informational),    optional `voice` / `model` (passed to the gateway), `gain_db` (records the mix gain the film
+   applies; the film source sets the same number as `VOICE_GAIN_DB`, see step 4) and
+   `lines[]`
+   of `{ "at_s": seconds, "text": "..." }`. `filmcheck` checks `voice.lines` (not empty),
+   `voice.text` (not empty), `voice.edge` (no line in the first or last 20 ms), `voice.order`
+   (strictly ascending) and `voice.fit` (0.35 s lead + 1/14 s per character fits before the next
+   line or the film end). Keep the numbers spelled as spoken: "Nineteen twenty by ten eighty",
+   "thirty-six hundred", "minus nineteen LUFS".
+2. **Generate it.** `./tools/bloodweave voice <slug>` (runs `tools/voice.py`). For each line it
+   calls FreeLLMAPI `POST /v1/audio/speech` with `{input, response_format: "mp3"}` and the
+   optional `model`/`voice`, and saves the raw reply as `films/<slug>/voice/line_NN.<ext>` (the
+   gateway returned `audio/wav`, 24 kHz mono, from provider `google`). It needs `FREELLMAPI_KEY`
+   (never written to disk) and the FreeLLMAPI app on the same machine; `FREELLMAPI_URL` overrides
+   the default `http://127.0.0.1:31415/v1`.
+   - The raw line is cached by the text hash in `voice/voice_meta.json`; reruns skip finished
+     lines, `--force` asks the gateway again, `--no-tts` uses only cached lines (offline rebuild).
+   - On HTTP 429 the tool waits 25–45 s and retries (6 attempts); the meta file is rewritten
+     after every line, so a run that stops keeps its cache.
+3. **Fit and level each line.** The tool decodes the reply with FFmpeg to 48 kHz stereo, trims
+   at −45 dBFS leaving 20 ms of pad, and compares the speech length with its window (it must end
+   0.55 s before the next line starts, or 0.10 s before the film end). A longer line is refitted
+   with FFmpeg `atempo` up to 1.30× — if that is not enough, shorten the text: on One Clock five
+   lines needed 1.05–1.22× and one needed 1.87×, which led to rewriting six lines; the final mix
+   has 21 lines at 1.000, lines 5 / 21 / 24 at 1.010 / 1.048 / 1.059. Then both ends get an 8 ms
+   raised-cosine fade, the active speech (50 ms blocks above −45 dBFS) is levelled to −18.0 dBFS
+   RMS with the gain limited to ±18 dB, and the peak is held at or below −1.0 dBFS.
+4. **Assemble and mix.** All lines are placed at their `at_s` into one film-length track and
+   written as `films/<slug>/voice/voice.wav` (48 kHz stereo 16-bit, deterministic TPDF dither,
+   exactly the film duration, silent at both edges). The film reads it only when `BLOODWEAVE_VOICE`
+   points at a file; the launcher sets it for `verify`, `audio`, `render` and `raw` whenever
+   `films/<slug>/voice/voice.wav` exists (`stills` builds a silent scene; an engine command run
+   directly needs the variable set by hand):
+
+   ```blood
+   if std.sys.Env.var("BLOODWEAVE_VOICE") is .Some(voice_path) && voice_path.len() > 0u64 {
+       let voice = bloodshot.read_wav(voice_path)?     // 48 kHz stereo, same clock
+       track.mix_buffer(voice, 0u64, VOICE_GAIN_DB)    // before the one master
+   }
+   bloodshot.write_wav_i16(wav, track.master_clean(-19.0, -2.0))?
+   ```
+
+   `build_scene` then needs `std.sys.Env` in its `needs` list (`std.sys.Fs` is already there).
+   The film reads `BLOODWEAVE_VOICE` only; it does not parse `film.json` at run time. `gain_db`
+   in the plan documents the constant `VOICE_GAIN_DB` the film applies — change both together
+   (the checker does not read `gain_db`). `tools/bloodweave` sets `BLOODWEAVE_VOICE` itself;
+   running the film binary directly needs the variable set by hand.
+5. **The gain is the balance.** `master_clean` rescales the whole mix to the target LUFS, so
+   `VOICE_GAIN_DB` does not set the voice loudness; it sets how far the voice sits above the
+   score. Measured on One Clock at −19 LUFS:
+   - voice mixed at **0.0 dB**: the 87.4 s of speech set the loudness and the ticks fell with it —
+     in the gaps the master read −40.8 dBFS RMS against −21.7 dBFS for the tick-only master, and
+     a plain tick peaked at −28.2 dBFS. QA passed 11/11, but the ding-dong was almost gone.
+   - voice mixed at **−15.0 dB**, measured on the final master against a tick-only build: in
+     the 87.4 s of speech the master reads −21.65 dBFS RMS (tick-only master in the same
+     windows: −22.79 dBFS); the voice component sits at −22.0 dBFS RMS and the tick component
+     at −33.9 dBFS RMS, so the voice is about 12 dB above the ticks while speaking. Line 1
+     (0.4–4.27 s) reads −22.8 dBFS RMS (its first 0.4 s −17.6 dBFS); line 2 (5.6–6.5 s) reads
+     −21.0 dBFS RMS. In the gaps the ticks sit 11.1 dB below the tick-only master: the plain
+     440 Hz tick before the 5.0 s cut peaks at −13.1 dBFS (tick-only master there: −2.1 dBFS,
+     held by the limiter); the 5.0 s cut window (4.9–5.2 s) reads −20.8 dBFS RMS against
+     −17.5 dBFS tick-only. Cut accents still reach the −2.1 dBTP ceiling (QA true peak
+     −2.10 dBTP). Master: −19.00 LUFS, max momentary −12.71 LUFS, LRA 3.73 LU, RMS −22.48 dBFS,
+     stereo correlation 0.9888 (a mono-centre voice raised it from 0.9208), clicks 0, edges
+     −90.25 / −89.88 dBFS, 11/11 checks.
+   Measure your own balance by decoding the master and a tick-only build: RMS over voice-active
+   windows, the tick level in quiet gaps (one constant offset from the tick-only master), and
+   the peaks at cuts. QA's 11 checks do not measure masking.
+6. **What the gates do not cover.** No audio QA check hears the voice. Listen through speakers
+   or headphones, check pronunciation, and confirm the line text on screen matches what is said.
+   The FreeLLMAPI voice is the gateway default unless `audio.voice.voice` names one.
