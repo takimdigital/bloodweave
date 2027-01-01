@@ -1,0 +1,810 @@
+/// One Clock. A two-minute 2D study of how a BloodWeave film is made: a plan on a 60-bar grid,
+/// one clock drawing every frame, a score with a cue on every cut, and the gates that pass it.
+/// 120 s, 30 fps, 1920x1080 (960x540 pt at 2x), 120 BPM, 240 beats, 60 bars, 4 acts, 12 scenes,
+/// 24 shots of 5 s each, cut every 10 beats (5 s).
+namespace bloodshot.one_clock
+
+priv const BPM: f64 = 120.0
+priv const BEATS: u64 = 240u64
+priv const DURATION_NS: u64 = 120_000_000_000u64
+priv const SHOT_NS: u64 = 5_000_000_000u64
+priv const SHOTS: u64 = 24u64
+priv const X0: f32 = 96.0
+priv const X1: f32 = 864.0
+priv const SPAN: f32 = 768.0
+priv const PI: f64 = 3.141592653589793
+priv const TAU: f64 = 6.283185307179586
+
+priv const INK: ui.Color = ui.Color.srgb(14u8, 20u8, 24u8, 1.0)
+priv const PAPER: ui.Color = ui.Color.srgb(242u8, 233u8, 216u8, 1.0)
+priv const AMBER: ui.Color = ui.Color.srgb(255u8, 180u8, 84u8, 1.0)
+priv const CYAN: ui.Color = ui.Color.srgb(90u8, 209u8, 230u8, 1.0)
+priv const MUTED: ui.Color = ui.Color.srgb(152u8, 162u8, 170u8, 1.0)
+priv const DIM: ui.Color = ui.Color.srgb(58u8, 70u8, 80u8, 1.0)
+priv const DIM_BAR: ui.Color = ui.Color.srgb(96u8, 112u8, 122u8, 1.0)
+priv const PANEL: ui.Color = ui.Color.srgb(21u8, 30u8, 37u8, 1.0)
+priv const PANEL2: ui.Color = ui.Color.srgb(32u8, 45u8, 55u8, 1.0)
+
+priv fn clock() -> bloodshot.BeatGrid { bloodshot.BeatGrid.new(BPM) }
+
+@derive(Copy)
+priv struct Sheet {
+    priv top_w: f32
+    priv count_w: f32
+    priv title_w: f32
+    priv kicker_w: f32
+    priv sub_w: f32
+    priv foot_w: f32
+    priv g_video_w: f32
+    priv g_audio_w: f32
+    priv g_sync_w: f32
+    priv g_cues_w: f32
+}
+
+priv fn at(shot_start: u64, ms_in: f32) -> u64 {
+    shot_start + (ms_in.to_f64() * 1_000_000.0).to_u64()
+}
+
+priv fn txt(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, s: str,
+    x: f32, y: f32, size_pt: f32, face: u8, ink: ui.Color,
+) {
+    bloodshot.draw_text(mut v, mut stage, key, s, bloodshot.TextSpec { x, y, size_pt, face, ink })
+}
+
+priv fn hbar(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, w: f32, h: f32, ink: ui.Color) {
+    let _ = bloodshot.draw_panel(mut v, key, ui.Rect.new(x, y, w, h), bloodshot.PanelSpec { fill: ink })
+}
+
+priv fn rbar(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, w: f32, h: f32, r: f32, ink: ui.Color) {
+    let _ = bloodshot.draw_panel(mut v, key, ui.Rect.new(x, y, w, h), bloodshot.PanelSpec { radius: r, fill: ink })
+}
+
+priv fn disc(mut v: ui.View<bloodshot.PreviewMsg>, key: str, cx: f32, cy: f32, r: f32, ink: ui.Color) {
+    let _ = bloodshot.draw_panel(mut v, key, ui.Rect.new(cx - r, cy - r, 2.0 * r, 2.0 * r), bloodshot.PanelSpec { radius: r, fill: ink })
+}
+
+priv fn card(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, w: f32, h: f32, r: f32, fill: ui.Color, border: ui.Color) {
+    let _ = bloodshot.draw_panel(mut v, key, ui.Rect.new(x, y, w, h), bloodshot.PanelSpec { radius: r, fill, border, border_w: 1.5 })
+}
+
+/// The shot's words: (kicker tag, headline, subline, headline size in pt).
+/// Every line is on screen from the cut frame (reveal_s = 0 in film.json).
+priv fn texts(k: u64) -> (str, str, str, f32) {
+    if k == 0u64 {
+        ("01 / THE PLAN", "ONE CLOCK", "a film is a plan before it is a picture.", 88.0)
+    } else if k == 1u64 {
+        ("02 / THE GRID", "60 BARS", "four beats to a bar. one clock.", 88.0)
+    } else if k == 2u64 {
+        ("03 / THE PLAN", "24 SHOTS", "each one named, timed and placed before code.", 88.0)
+    } else if k == 3u64 {
+        ("04 / THE CUT", "WHOLE BEATS", "every cut lands on the beat grid, not near it.", 88.0)
+    } else if k == 4u64 {
+        ("05 / THE SHAPE", "FOUR ACTS", "plan, picture, sound, gates. thirty seconds each.", 88.0)
+    } else if k == 5u64 {
+        ("06 / THE PLAN", "PLAN PASS", "every rule holds before a frame is drawn.", 88.0)
+    } else if k == 6u64 {
+        ("07 / THE PICTURE", "ONE CLOCK", "a film is a pure function from time to frame.", 88.0)
+    } else if k == 7u64 {
+        ("08 / THE FRAME", "DRAWN FROM TIME", "no wall clock. the same frame every run.", 64.0)
+    } else if k == 8u64 {
+        ("09 / THE FRAME", "1920 x 1080", "thirty frames a second on one canvas.", 64.0)
+    } else if k == 9u64 {
+        ("10 / THE TYPE", "MEASURE ONCE", "text is measured before the first frame is drawn.", 88.0)
+    } else if k == 10u64 {
+        ("11 / THE LOOK", "LOOK FIRST", "stills come before the full render.", 88.0)
+    } else if k == 11u64 {
+        ("12 / THE CUT", "ON THE BEAT", "a hard cut starts a new frame. say so in code.", 72.0)
+    } else if k == 12u64 {
+        ("13 / THE SOUND", "A CUE PER CUT", "a tick, a riser and an impact, on the grid.", 72.0)
+    } else if k == 13u64 {
+        ("14 / THE TICKS", "ONE TICK PER BEAT", "the click is the score. silence is the default.", 64.0)
+    } else if k == 14u64 {
+        ("15 / THE SILENCE", "QUIET EDGES", "no sound in the first or last twenty milliseconds.", 88.0)
+    } else if k == 15u64 {
+        ("16 / THE RISERS", "ANTICIPATION", "a riser lifts the ear into the cut.", 88.0)
+    } else if k == 16u64 {
+        ("17 / THE MIX", "MASTER ONCE", "one pass sets loudness and true peak.", 88.0)
+    } else if k == 17u64 {
+        ("18 / THE MASTER", "-19 LUFS", "and a true peak under minus two.", 88.0)
+    } else if k == 18u64 {
+        ("19 / THE VERIFIER", "CHECK EVERY FRAME", "the CPU verifier reads all 3600 frames.", 64.0)
+    } else if k == 19u64 {
+        ("20 / THE GATES", "FOUR QA GATES", "picture, sound, detector and cue.", 88.0)
+    } else if k == 20u64 {
+        ("21 / THE RENDER", "3600 FRAMES", "rendered once, deterministic, at the print preset.", 88.0)
+    } else if k == 21u64 {
+        ("22 / THE RENDER", "SAME FILM TWICE", "same seed, same frames, same sound.", 64.0)
+    } else if k == 22u64 {
+        ("23 / THE REST", "EVERY GATE PASSED", "plan, verifier, picture, sound, sync and cues.", 64.0)
+    } else {
+        ("A FILM IN SIXTY BARS", "ONE CLOCK", "plan. picture. sound. gates. one clock.", 72.0)
+    }
+}
+
+priv fn count_label(k: u64) -> str {
+    let n = k + 1u64
+    if n < 10u64 { "0${n} / 24" } else { "${n} / 24" }
+}
+
+/// Corner labels: the frame of the film around each shot.
+priv fn corners(r: Sheet, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, tag: str, count: str) {
+    txt(mut v, mut stage, "kicker", tag, X0, 64.0, 13.0, ui.FACE_MONO, CYAN)
+    txt(mut v, mut stage, "top", "120 BPM / 240 BEATS", X1 - r.top_w, 64.0, 13.0, ui.FACE_MONO, MUTED)
+    txt(mut v, mut stage, "foot", "ONE CLOCK", X0, 492.0, 12.0, ui.FACE_MONO, MUTED)
+    txt(mut v, mut stage, "count", count, X1 - r.count_w, 492.0, 12.0, ui.FACE_MONO, MUTED)
+}
+
+priv fn head(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, title: str, sub: str, hpt: f32) {
+    txt(mut v, mut stage, "headline", title, X0, 128.0, hpt, ui.FACE_SEMIBOLD, PAPER)
+    txt(mut v, mut stage, "subline", sub, X0, 128.0 + hpt * 1.2307693 + 12.0, 22.0, ui.FACE_REGULAR, MUTED)
+}
+
+// ── Act 1 · The Plan ──────────────────────────────────────────────────────────────────────────
+
+/// Shot 1: the 60-bar rule. An amber pulse sweeps at one constant speed; every bar tick lights as
+/// the pulse passes it.
+priv fn shot_01(mut v: ui.View<bloodshot.PreviewMsg>, shot_start: u64, lt: u64, u: f32) {
+    let y: f32 = 374.0
+    hbar(mut v, "rule", X0, y - 1.0, SPAN, 2.0, DIM_BAR)
+    let sx = X0 + SPAN * u
+    for i in 0..=60u64 {
+        let x = X0 + 12.8 * i.to_f32()
+        let major = i % 4u64 == 0u64
+        let h: f32 = if major { 16.0 } else { 8.0 }
+        let pass_ms = ((x - X0) / SPAN) * 5000.0
+        let lit = bloodshot.ramp(lt, at(shot_start, pass_ms) - shot_start, bloodshot.ms(160))
+        let base: ui.Color = if major { DIM_BAR } else { DIM }
+        hbar(mut v, "tick$i", x - 1.0, y - h, 2.0, h, bloodshot.mix_color(base, PAPER, lit))
+    }
+    rbar(mut v, "gap", sx - 16.0, y + 18.0, 32.0, 4.0, 2.0, CYAN)
+    disc(mut v, "halo", sx, y, 15.0, ui.Color.with_alpha(AMBER, 0.16))
+    disc(mut v, "pulse", sx, y, 8.0, AMBER)
+}
+
+/// Shot 2: a dial of 60 bar dots. The amber hand makes one turn at constant speed; each dot
+/// brightens as the hand passes.
+priv fn shot_02(mut v: ui.View<bloodshot.PreviewMsg>, lt: u64, u: f32) {
+    let cx: f32 = 664.0
+    let cy: f32 = 372.0
+    let rad: f32 = 112.0
+    for i in 0..60u64 {
+        let a = -PI * 0.5 + TAU * (i.to_f64() / 60.0)
+        let x = cx + rad * std.f64.cos(a).to_f32()
+        let y = cy + rad * std.f64.sin(a).to_f32()
+        let major = i % 5u64 == 0u64
+        let r: f32 = if major { 3.6 } else { 2.0 }
+        let pass_ms = (i.to_f32() / 60.0) * 5000.0
+        let lit = bloodshot.ramp(lt, (pass_ms.to_f64() * 1_000_000.0).to_u64(), bloodshot.ms(200))
+        let base: ui.Color = if major { DIM_BAR } else { DIM }
+        disc(mut v, "dot$i", x, y, r, bloodshot.mix_color(base, PAPER, lit))
+    }
+    for q in 0..4u64 {
+        let a = TAU * (q.to_f64() / 4.0)
+        let x = cx + 76.0 * std.f64.cos(a).to_f32()
+        let y = cy + 76.0 * std.f64.sin(a).to_f32()
+        disc(mut v, "quarter$q", x, y, 4.0, CYAN)
+    }
+    let theta = -PI * 0.5 + TAU * u.to_f64()
+    let hx = cx + rad * std.f64.cos(theta).to_f32()
+    let hy = cy + rad * std.f64.sin(theta).to_f32()
+    disc(mut v, "hand_halo", hx, hy, 15.0, ui.Color.with_alpha(AMBER, 0.18))
+    disc(mut v, "hand", hx, hy, 8.0, AMBER)
+    disc(mut v, "centre", cx, cy, 5.0, PAPER)
+    disc(mut v, "centre_dot", cx, cy, 2.2, AMBER)
+}
+
+/// Shot 3: the 24-shot plan as a 12 x 2 grid of tiles. Tiles light amber one at a time.
+priv fn shot_03(mut v: ui.View<bloodshot.PreviewMsg>, lt: u64, u: f32) {
+    let _ = u
+    for i in 0..24u64 {
+        let col = i % 12u64
+        let row = i / 12u64
+        let x = X0 + 64.0 * col.to_f32()
+        let y = 318.0 + 44.0 * row.to_f32()
+        let pass_ms = (i.to_f32() / 24.0) * 5000.0
+        let lit = bloodshot.ramp(lt, (pass_ms.to_f64() * 1_000_000.0).to_u64(), bloodshot.ms(240))
+        rbar(mut v, "tile$i", x, y, 56.0, 36.0, 7.0, bloodshot.mix_color(PANEL2, AMBER, lit))
+    }
+}
+
+/// Shot 4: one 10-beat shot at true beat rate. The playhead crosses ten beats in five seconds and
+/// reaches the cyan cut line exactly on the cut.
+priv fn shot_04(mut v: ui.View<bloodshot.PreviewMsg>, shot_start: u64, lt: u64, u: f32) {
+    let _ = shot_start
+    let y: f32 = 374.0
+    let span: f32 = 744.0
+    let step: f32 = 74.4
+    hbar(mut v, "rule", X0, y - 1.0, span, 2.0, DIM_BAR)
+    for i in 0..10u64 {
+        let x = X0 + step * i.to_f32()
+        let major = i % 4u64 == 0u64
+        let h: f32 = if major { 18.0 } else { 9.0 }
+        let pass_ms = i.to_f32() * 500.0
+        let lit = bloodshot.ramp(lt, (pass_ms.to_f64() * 1_000_000.0).to_u64(), bloodshot.ms(150))
+        let base: ui.Color = if major { DIM_BAR } else { DIM }
+        hbar(mut v, "btick$i", x - 1.0, y - h, 2.0, h, bloodshot.mix_color(base, PAPER, lit))
+    }
+    let cx = X0 + span
+    hbar(mut v, "cutline", cx - 1.0, y - 34.0, 2.0, 78.0, CYAN)
+    disc(mut v, "cut_dot", cx, y - 34.0, 4.5, CYAN)
+    let px = X0 + span * u
+    disc(mut v, "ph_halo", px, y, 15.0, ui.Color.with_alpha(AMBER, 0.16))
+    disc(mut v, "pulse", px, y, 8.0, AMBER)
+}
+
+/// Shot 5: the four acts as four bars. The bars light in turn, each to its own colour.
+priv fn shot_05(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, lt: u64) {
+    for i in 0..4u64 {
+        let y = 328.0 + 34.0 * i.to_f32()
+        let lit = bloodshot.ramp(lt, (i.to_f64() * 1150.0 * 1_000_000.0).to_u64(), bloodshot.ms(420))
+        let bar_ink: ui.Color = if i == 0u64 { AMBER } else if i == 1u64 { CYAN } else if i == 2u64 { PAPER } else { AMBER }
+        let label: str = if i == 0u64 {
+            "I  THE PLAN"
+        } else if i == 1u64 {
+            "II  THE PICTURE"
+        } else if i == 2u64 {
+            "III  THE SOUND"
+        } else {
+            "IV  THE GATES"
+        }
+        rbar(mut v, "act$i", 300.0, y, 564.0, 26.0, 6.0, bloodshot.mix_color(PANEL2, bar_ink, lit))
+        disc(mut v, "act_dot$i", 282.0, y + 13.0, 4.0, bloodshot.mix_color(DIM_BAR, PAPER, lit))
+        txt(mut v, mut stage, "act_label$i", label, X0, y + 5.0, 13.0, ui.FACE_MONO, bloodshot.mix_color(MUTED, PAPER, lit))
+    }
+}
+
+/// Shot 6: the plan check panel. PASS filmcheck with the four counts of this film.
+priv fn shot_06(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
+    card(mut v, "plan_panel", X0, 304.0, SPAN, 152.0, 10.0, PANEL, ui.Color.with_alpha(CYAN, 0.60))
+    txt(mut v, mut stage, "pass_head", "PASS filmcheck", 124.0, 322.0, 30.0, ui.FACE_MONO, CYAN)
+    hbar(mut v, "pass_rule", 124.0, 380.0, 712.0, 1.5, DIM_BAR)
+    let stats = ["24 SHOTS", "12 SCENES", "4 ACTS", "23 CUTS"]
+    let xs = [124.0f32, 316.0, 480.0, 640.0]
+    for i in 0..4u64 {
+        txt(mut v, mut stage, "stat$i", stats[i], xs[i], 400.0, 14.0, ui.FACE_MONO, PAPER)
+        disc(mut v, "stat_dot$i", xs[i] - 18.0, 409.0, 4.0, CYAN)
+    }
+}
+
+// ── Act 2 · The Picture ───────────────────────────────────────────────────────────────────────
+
+/// Shot 7: one clock. A frame strip of 24 tiles fills as a playhead crosses it, under the film's
+/// one law: t_ns -> Frame.
+priv fn shot_07(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, lt: u64, u: f32) {
+    txt(mut v, mut stage, "formula", "t_ns -> Frame", X0, 318.0, 26.0, ui.FACE_MONO, PAPER)
+    for i in 0..24u64 {
+        let x = X0 + 32.0 * i.to_f32()
+        let pass_ms = (i.to_f32() / 24.0) * 5000.0
+        let lit = bloodshot.ramp(lt, (pass_ms.to_f64() * 1_000_000.0).to_u64(), bloodshot.ms(150))
+        rbar(mut v, "ftile$i", x, 396.0, 24.0, 18.0, 4.0, bloodshot.mix_color(PANEL2, CYAN, lit))
+    }
+    let px = X0 + (SPAN - 8.0) * u
+    hbar(mut v, "play", px, 384.0, 2.0, 42.0, AMBER)
+    disc(mut v, "play_dot", px + 1.0, 384.0, 4.0, AMBER)
+}
+
+/// Shot 8: three rings of dots with three bodies in orbit at constant angular speed. Nothing
+/// reads a wall clock; the same t gives the same frame.
+priv fn shot_08(mut v: ui.View<bloodshot.PreviewMsg>, u: f32) {
+    let cx: f32 = 668.0
+    let cy: f32 = 372.0
+    let radii = [48.0f32, 78.0, 108.0]
+    for ring in 0..3u64 {
+        let rad = radii[ring]
+        let phase = ring.to_f64() * 0.26
+        for j in 0..12u64 {
+            let a = TAU * (j.to_f64() / 12.0) + phase
+            let x = cx + rad * std.f64.cos(a).to_f32()
+            let y = cy + rad * std.f64.sin(a).to_f32()
+            disc(mut v, "ring${ring}_${j}", x, y, 2.2, DIM_BAR)
+        }
+    }
+    let a0 = TAU * u.to_f64()
+    let a1 = -1.2 - TAU * 0.55 * u.to_f64()
+    let a2 = 2.0 + TAU * 0.35 * u.to_f64()
+    let x0 = cx + 48.0 * std.f64.cos(a0).to_f32()
+    let y0 = cy + 48.0 * std.f64.sin(a0).to_f32()
+    disc(mut v, "o0_halo", x0, y0, 15.0, ui.Color.with_alpha(AMBER, 0.16))
+    disc(mut v, "o0", x0, y0, 7.0, AMBER)
+    let x1 = cx + 78.0 * std.f64.cos(a1).to_f32()
+    let y1 = cy + 78.0 * std.f64.sin(a1).to_f32()
+    disc(mut v, "o1_halo", x1, y1, 13.0, ui.Color.with_alpha(CYAN, 0.16))
+    disc(mut v, "o1", x1, y1, 6.0, CYAN)
+    let x2 = cx + 108.0 * std.f64.cos(a2).to_f32()
+    let y2 = cy + 108.0 * std.f64.sin(a2).to_f32()
+    disc(mut v, "o2_halo", x2, y2, 12.0, ui.Color.with_alpha(PAPER, 0.14))
+    disc(mut v, "o2", x2, y2, 5.0, PAPER)
+    disc(mut v, "staff", cx, cy, 3.0, MUTED)
+}
+
+/// Shot 9: the 16:9 frame. Corner marks, thirds, a rule and a pulse inside a frame drawn at
+/// 960 x 540 pt.
+priv fn shot_09(mut v: ui.View<bloodshot.PreviewMsg>, u: f32) {
+    let fx: f32 = 536.0
+    let fy: f32 = 286.0
+    let fw: f32 = 312.0
+    let fh: f32 = 176.0
+    card(mut v, "frame", fx, fy, fw, fh, 0.0, PANEL, DIM_BAR)
+    hbar(mut v, "third1", fx + fw / 3.0 - 0.5, fy + 10.0, 1.0, fh - 20.0, DIM)
+    hbar(mut v, "third2", fx + 2.0 * fw / 3.0 - 0.5, fy + 10.0, 1.0, fh - 20.0, DIM)
+    let ly = fy + 116.0
+    hbar(mut v, "mini_rule", fx + 24.0, ly, fw - 48.0, 2.0, DIM_BAR)
+    for i in 0..9u64 {
+        let x = fx + 24.0 + 33.0 * i.to_f32()
+        let h: f32 = if i % 4u64 == 0u64 { 11.0 } else { 6.0 }
+        hbar(mut v, "mini_tick$i", x - 1.0, ly - h, 2.0, h, DIM_BAR)
+    }
+    let mx = fx + 24.0 + (fw - 48.0) * u
+    disc(mut v, "mini_halo", mx, ly + 1.0, 10.0, ui.Color.with_alpha(AMBER, 0.16))
+    disc(mut v, "mini_pulse", mx, ly + 1.0, 5.0, AMBER)
+    hbar(mut v, "cm_tl_h", fx - 8.0, fy - 8.0, 16.0, 2.0, CYAN)
+    hbar(mut v, "cm_tl_v", fx - 8.0, fy - 8.0, 2.0, 16.0, CYAN)
+    hbar(mut v, "cm_tr_h", fx + fw - 8.0, fy - 8.0, 16.0, 2.0, CYAN)
+    hbar(mut v, "cm_tr_v", fx + fw + 6.0, fy - 8.0, 2.0, 16.0, CYAN)
+    hbar(mut v, "cm_bl_h", fx - 8.0, fy + fh + 6.0, 16.0, 2.0, CYAN)
+    hbar(mut v, "cm_bl_v", fx - 8.0, fy + fh - 8.0, 2.0, 16.0, CYAN)
+    hbar(mut v, "cm_br_h", fx + fw - 8.0, fy + fh + 6.0, 16.0, 2.0, CYAN)
+    hbar(mut v, "cm_br_v", fx + fw + 6.0, fy + fh - 8.0, 2.0, 16.0, CYAN)
+}
+
+/// Shot 10: measure once. A type specimen with its measured advance, the 96 pt side margins and
+/// the 768 pt column.
+priv fn shot_10(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
+    hbar(mut v, "guide_l", X0, 318.0, 1.5, 114.0, ui.Color.with_alpha(DIM_BAR, 0.75))
+    hbar(mut v, "guide_r", X1 - 1.5, 318.0, 1.5, 114.0, ui.Color.with_alpha(DIM_BAR, 0.75))
+    txt(mut v, mut stage, "sample", "Aa", 600.0, 286.0, 84.0, ui.FACE_SEMIBOLD, PAPER)
+    let st = bloodshot.TypeStyle.new(84.0, ui.FACE_SEMIBOLD, PAPER)
+    let w = st.width("Aa")
+    hbar(mut v, "meas", 600.0, 392.0, w, 1.5, CYAN)
+    hbar(mut v, "meas_l", 600.0, 385.0, 1.5, 16.0, CYAN)
+    hbar(mut v, "meas_r", 600.0 + w - 1.5, 385.0, 1.5, 16.0, CYAN)
+    txt(mut v, mut stage, "meas_label", "measured", 600.0, 400.0, 13.0, ui.FACE_MONO, CYAN)
+    hbar(mut v, "width_line", X0, 438.0, SPAN, 1.5, DIM_BAR)
+    hbar(mut v, "width_l", X0, 433.0, 1.5, 11.0, DIM_BAR)
+    hbar(mut v, "width_r", X1 - 1.5, 433.0, 1.5, 11.0, DIM_BAR)
+    let ms = bloodshot.TypeStyle.new(13.0, ui.FACE_MONO, MUTED)
+    let mw = ms.width("768 pt")
+    txt(mut v, mut stage, "width_label", "768 pt", 480.0 - mw * 0.5, 446.0, 13.0, ui.FACE_MONO, MUTED)
+}
+
+/// Shot 11: three still cards. Each one is approved (cyan frame) in turn.
+priv fn shot_11(mut v: ui.View<bloodshot.PreviewMsg>, lt: u64) {
+    for i in 0..3u64 {
+        let x = X0 + 261.0 * i.to_f32()
+        let y: f32 = 310.0
+        let lit = bloodshot.ramp(lt, ((1250.0 + 1250.0 * i.to_f32()) * 1_000_000.0).to_u64(), bloodshot.ms(500))
+        card(mut v, "card$i", x, y, 246.0, 132.0, 8.0, PANEL, bloodshot.mix_color(DIM_BAR, CYAN, lit))
+        disc(mut v, "card_dot$i", x + 222.0, y + 18.0, 4.0, bloodshot.mix_color(PANEL2, CYAN, lit))
+        if i == 0u64 {
+            disc(mut v, "art_a_dot", x + 68.0, y + 68.0, 24.0, bloodshot.mix_color(PANEL2, AMBER, lit))
+            hbar(mut v, "art_a_line", x + 108.0, y + 67.0, 112.0, 2.0, bloodshot.mix_color(DIM, PAPER, lit))
+            rbar(mut v, "art_a_gap", x + 108.0, y + 82.0, 34.0, 4.0, 2.0, bloodshot.mix_color(DIM, CYAN, lit))
+        } else if i == 1u64 {
+            let hs = [34.0f32, 62.0, 46.0]
+            for j in 0..3u64 {
+                let bx = x + 64.0 + 40.0 * j.to_f32()
+                let h = hs[j]
+                rbar(mut v, "art_b${i}_${j}", bx, y + 98.0 - h, 14.0, h, 3.0, bloodshot.mix_color(PANEL2, CYAN, lit))
+            }
+        } else {
+            let ccx = x + 123.0
+            let ccy = y + 66.0
+            for j in 0..8u64 {
+                let a = TAU * (j.to_f64() / 8.0)
+                let dx = ccx + 30.0 * std.f64.cos(a).to_f32()
+                let dy = ccy + 30.0 * std.f64.sin(a).to_f32()
+                disc(mut v, "art_c${i}_${j}", dx, dy, 3.6, bloodshot.mix_color(DIM_BAR, PAPER, lit))
+            }
+            disc(mut v, "art_c_centre", ccx, ccy, 10.0, bloodshot.mix_color(PANEL2, AMBER, lit))
+        }
+    }
+}
+
+/// Shot 12: the two frames of a hard cut, side by side, with a cyan cut line between them.
+priv fn shot_12(mut v: ui.View<bloodshot.PreviewMsg>, u: f32) {
+    card(mut v, "left", 110.0, 310.0, 330.0, 140.0, 8.0, PANEL, DIM_BAR)
+    card(mut v, "right", 520.0, 310.0, 330.0, 140.0, 8.0, PANEL, DIM_BAR)
+    let hs = [32.0f32, 54.0, 42.0, 66.0]
+    for j in 0..4u64 {
+        let bx = 180.0 + 40.0 * j.to_f32()
+        let h = hs[j]
+        rbar(mut v, "left_bar$j", bx, 424.0 - h, 10.0, h, 3.0, AMBER)
+    }
+    hbar(mut v, "right_rule", 552.0, 380.0, 264.0, 2.0, PAPER)
+    for j in 0..5u64 {
+        hbar(mut v, "right_tick$j", 560.0 + 62.0 * j.to_f32() - 0.75, 370.0, 1.5, 10.0, DIM_BAR)
+    }
+    let px = 560.0 + 248.0 * u
+    disc(mut v, "right_halo", px, 381.0, 12.0, ui.Color.with_alpha(CYAN, 0.16))
+    disc(mut v, "right_dot", px, 381.0, 6.0, CYAN)
+    hbar(mut v, "cutline", 479.0, 296.0, 2.0, 168.0, CYAN)
+    disc(mut v, "cut_dot", 480.0, 296.0, 4.5, CYAN)
+}
+
+// ── Act 3 · The Sound ─────────────────────────────────────────────────────────────────────────
+
+/// Shot 13: a waveform of 56 bars. A playhead crosses in five seconds; bars light cyan as it
+/// reaches them.
+priv fn shot_13(mut v: ui.View<bloodshot.PreviewMsg>, lt: u64, u: f32) {
+    let n: u64 = 56u64
+    for i in 0..n {
+        let x = X0 + 13.5 * i.to_f32()
+        let t = i.to_f64()
+        let a = 0.5 + 0.5 * std.f64.sin(t * 0.41 + 0.4)
+        let b = 0.5 + 0.5 * std.f64.sin(t * 1.13 + 2.1)
+        let env = 0.30 + 0.70 * std.f64.sin(PI * (t / 55.0))
+        let h = (8.0 + 88.0 * (a * 0.65 + b * 0.35) * env).to_f32()
+        let pass_ms = (i.to_f32() / 56.0) * 5000.0
+        let lit = bloodshot.ramp(lt, (pass_ms.to_f64() * 1_000_000.0).to_u64(), bloodshot.ms(180))
+        rbar(mut v, "wave$i", x, 452.0 - h, 5.0, h, 2.5, bloodshot.mix_color(DIM_BAR, CYAN, lit))
+    }
+    hbar(mut v, "base", X0, 453.5, SPAN, 1.5, DIM_BAR)
+    let px = X0 + SPAN * u
+    hbar(mut v, "play", px - 0.75, 330.0, 1.5, 140.0, AMBER)
+    disc(mut v, "play_dot", px, 330.0, 3.5, AMBER)
+}
+
+/// Shot 14: ten beats as ten cells in two rows of five. One cell lights on each beat.
+priv fn shot_14(mut v: ui.View<bloodshot.PreviewMsg>, lt: u64) {
+    for i in 0..10u64 {
+        let col = i % 5u64
+        let row = i / 5u64
+        let x = X0 + 156.0 * col.to_f32()
+        let y = 328.0 + 64.0 * row.to_f32()
+        let lit = bloodshot.ramp(lt, (i.to_f32() * 500.0 * 1_000_000.0).to_u64(), bloodshot.ms(220))
+        rbar(mut v, "cell$i", x, y, 144.0, 48.0, 10.0, PANEL)
+        disc(mut v, "cell_dot$i", x + 26.0, y + 24.0, 7.0, bloodshot.mix_color(DIM_BAR, AMBER, lit))
+        rbar(mut v, "cell_bar$i", x + 46.0, y + 21.0, 78.0, 6.0, 3.0, bloodshot.mix_color(PANEL2, AMBER, lit))
+    }
+}
+
+/// Shot 15: the quiet edges. Two end cards for the first and last 20 ms and a 120 s rule between
+/// them with an amber time dot.
+priv fn shot_15(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, u: f32) {
+    card(mut v, "first_card", X0, 328.0, 180.0, 100.0, 8.0, PANEL, DIM_BAR)
+    card(mut v, "last_card", 684.0, 328.0, 180.0, 100.0, 8.0, PANEL, DIM_BAR)
+    hbar(mut v, "first_line", X0 + 22.0, 396.0, 136.0, 2.0, ui.Color.with_alpha(CYAN, 0.65))
+    hbar(mut v, "last_line", 706.0, 396.0, 136.0, 2.0, ui.Color.with_alpha(CYAN, 0.65))
+    hbar(mut v, "midline", 292.0, 374.0, 376.0, 1.5, DIM_BAR)
+    for i in 0..13u64 {
+        let x = 292.0 + 31.333 * i.to_f32()
+        hbar(mut v, "mtick$i", x - 0.75, 368.0, 1.5, 12.0, DIM)
+    }
+    let tx = 292.0 + 376.0 * u
+    disc(mut v, "time_halo", tx, 374.0, 13.0, ui.Color.with_alpha(AMBER, 0.16))
+    disc(mut v, "time_dot", tx, 374.0, 6.5, AMBER)
+    txt(mut v, mut stage, "first_label", "first 20 ms", X0, 438.0, 13.0, ui.FACE_MONO, CYAN)
+    txt(mut v, mut stage, "last_label", "last 20 ms", 764.0, 438.0, 13.0, ui.FACE_MONO, CYAN)
+    let st = bloodshot.TypeStyle.new(13.0, ui.FACE_MONO, MUTED)
+    let tw = st.width("120 s")
+    txt(mut v, mut stage, "mid_label", "120 s", 480.0 - tw * 0.5, 394.0, 13.0, ui.FACE_MONO, MUTED)
+}
+
+/// Shot 16: a riser as 24 bars that climb to the right, with the impact disc waiting at the end.
+priv fn shot_16(mut v: ui.View<bloodshot.PreviewMsg>, lt: u64) {
+    let n: u64 = 24u64
+    for i in 0..n {
+        let x = X0 + 32.0 * i.to_f32()
+        let f = i.to_f64() / 23.0
+        let h = (6.0 + 112.0 * std.f64.pow(0.10 + 0.90 * f, 2.3)).to_f32()
+        let pass_ms = (i.to_f32() / 24.0) * 5000.0
+        let lit = bloodshot.ramp(lt, (pass_ms.to_f64() * 1_000_000.0).to_u64(), bloodshot.ms(180))
+        rbar(mut v, "rise$i", x, 452.0 - h, 10.0, h, 3.0, bloodshot.mix_color(DIM_BAR, CYAN, lit))
+    }
+    hbar(mut v, "base", X0, 453.5, 750.0, 1.5, DIM_BAR)
+    let a: f32 = 0.25 + 0.75 * bloodshot.ease_at(bloodshot.Ease.CubicOut, bloodshot.ramp(lt, bloodshot.ms(3900), bloodshot.ms(900)))
+    disc(mut v, "imp_halo", 846.0, 330.0, 26.0, ui.Color.with_alpha(AMBER, 0.16 * a))
+    disc(mut v, "imp", 846.0, 330.0, 13.0, ui.Color.with_alpha(AMBER, a))
+}
+
+/// Shot 17: four faders for tick, riser, impact and master. The master knob glides to its set
+/// point at one constant speed.
+priv fn shot_17(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, u: f32) {
+    let labels = ["TICK", "RISER", "IMPACT", "MASTER"]
+    let cols = [PAPER, CYAN, AMBER, PAPER]
+    let pos = [0.42f32, 0.60, 0.76, 0.80 + 0.07 * u]
+    for i in 0..4u64 {
+        let y = 322.0 + 34.0 * i.to_f32()
+        let col = cols[i]
+        let kx = 300.0 + 540.0 * pos[i]
+        txt(mut v, mut stage, "fader_label$i", labels[i], X0, y + 4.0, 13.0, ui.FACE_MONO, MUTED)
+        rbar(mut v, "track$i", 300.0, y + 12.0, 540.0, 5.0, 2.5, PANEL2)
+        rbar(mut v, "fill$i", 300.0, y + 12.0, kx - 300.0, 5.0, 2.5, ui.Color.with_alpha(col, 0.55))
+        rbar(mut v, "knob$i", kx - 7.0, y + 3.0, 14.0, 23.0, 4.0, col)
+    }
+}
+
+/// Shot 18: the loudness meter. The amber fill runs from -24 to the -19 LUFS marker.
+priv fn shot_18(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, lt: u64) {
+    rbar(mut v, "meter_track", X0, 378.0, SPAN, 10.0, 5.0, PANEL2)
+    let grow = bloodshot.ease_at(bloodshot.Ease.CubicOut, bloodshot.ramp(lt, 0u64, bloodshot.ms(2600)))
+    rbar(mut v, "meter_fill", X0, 378.0, 16.0 + 304.0 * grow, 10.0, 5.0, AMBER)
+    hbar(mut v, "tick_a", 96.0, 398.0, 2.0, 16.0, DIM_BAR)
+    hbar(mut v, "tick_b", 415.0, 394.0, 2.0, 24.0, CYAN)
+    hbar(mut v, "tick_c", 862.0, 398.0, 2.0, 16.0, DIM_BAR)
+    disc(mut v, "marker_halo", 416.0, 383.0, 22.0, ui.Color.with_alpha(AMBER, 0.16))
+    disc(mut v, "marker", 416.0, 383.0, 11.0, AMBER)
+    txt(mut v, mut stage, "scale_lo", "-24", 96.0, 422.0, 13.0, ui.FACE_MONO, MUTED)
+    txt(mut v, mut stage, "scale_hi", "-12", 840.0, 422.0, 13.0, ui.FACE_MONO, MUTED)
+}
+
+// ── Act 4 · The Gates ─────────────────────────────────────────────────────────────────────────
+
+/// Shot 19: the verifier. Thirty frame tiles turn cyan one after another, with CLEAN below.
+priv fn shot_19(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, lt: u64) {
+    for i in 0..30u64 {
+        let col = i % 15u64
+        let row = i / 15u64
+        let x = 124.0 + 48.0 * col.to_f32()
+        let y = 326.0 + 34.0 * row.to_f32()
+        let pass_ms = (i.to_f32() / 30.0) * 5000.0
+        let lit = bloodshot.ramp(lt, (pass_ms.to_f64() * 1_000_000.0).to_u64(), bloodshot.ms(150))
+        rbar(mut v, "vf$i", x, y, 42.0, 22.0, 5.0, bloodshot.mix_color(PANEL2, CYAN, lit))
+    }
+    hbar(mut v, "base", 124.0, 398.0, 720.0, 1.5, DIM_BAR)
+    let st = bloodshot.TypeStyle.new(18.0, ui.FACE_MONO, CYAN)
+    let w = st.width("CLEAN")
+    txt(mut v, mut stage, "clean", "CLEAN", 480.0 - w * 0.5, 414.0, 18.0, ui.FACE_MONO, CYAN)
+}
+
+/// Shot 20: four QA gates. Each ring closes (cyan) in turn: VIDEO, AUDIO, SYNC, CUES.
+priv fn shot_20(r: Sheet, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, lt: u64) {
+    let cxs = [180.0f32, 380.0, 580.0, 780.0]
+    let labels = ["VIDEO", "AUDIO", "SYNC", "CUES"]
+    let ws = [r.g_video_w, r.g_audio_w, r.g_sync_w, r.g_cues_w]
+    for i in 0..4u64 {
+        let cx = cxs[i]
+        let cy: f32 = 366.0
+        let lit = bloodshot.ramp(lt, ((900.0 + 950.0 * i.to_f32()) * 1_000_000.0).to_u64(), bloodshot.ms(420))
+        card(mut v, "gate_ring$i", cx - 44.0, cy - 44.0, 88.0, 88.0, 44.0, PANEL, bloodshot.mix_color(DIM_BAR, CYAN, lit))
+        disc(mut v, "gate_core$i", cx, cy, 16.0, bloodshot.mix_color(PANEL2, CYAN, lit))
+        disc(mut v, "gate_dot$i", cx, cy, 5.0, bloodshot.mix_color(DIM_BAR, PAPER, lit))
+        txt(mut v, mut stage, "gate_label$i", labels[i], cx - ws[i] * 0.5, 420.0, 13.0, ui.FACE_MONO, bloodshot.mix_color(MUTED, PAPER, lit))
+    }
+}
+
+/// Shot 21: the render. A 24-segment bar fills to 100 percent as its head travels at one constant
+/// speed.
+priv fn shot_21(mut v: ui.View<bloodshot.PreviewMsg>, u: f32) {
+    for i in 1..24u64 {
+        let x = X0 + 32.0 * i.to_f32()
+        hbar(mut v, "ptick$i", x - 0.75, 360.0, 1.5, 9.0, DIM_BAR)
+    }
+    rbar(mut v, "track", X0, 376.0, SPAN, 24.0, 12.0, PANEL2)
+    let w = 16.0 + 752.0 * u
+    rbar(mut v, "fill", X0, 376.0, w, 24.0, 12.0, AMBER)
+    let hx = X0 + w - 10.0
+    disc(mut v, "head_halo", hx, 388.0, 17.0, ui.Color.with_alpha(PAPER, 0.14))
+    disc(mut v, "head", hx, 388.0, 7.0, PAPER)
+}
+
+/// Shot 22: same film twice. Two identical stacks of three plates; the pulse in the third plate
+/// sits at the same x in both at every frame.
+priv fn shot_22(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, u: f32) {
+    for col in 0..2u64 {
+        let bx = 200.0 + 320.0 * col.to_f32()
+        let label = if col == 0u64 { "RUN A" } else { "RUN B" }
+        txt(mut v, mut stage, "run$col", label, bx, 284.0, 13.0, ui.FACE_MONO, CYAN)
+        rbar(mut v, "mini${col}_0", bx, 306.0, 240.0, 38.0, 7.0, PANEL)
+        disc(mut v, "mini${col}_0_dot", bx + 34.0, 325.0, 9.0, AMBER)
+        hbar(mut v, "mini${col}_0_line", bx + 58.0, 324.0, 150.0, 2.0, DIM_BAR)
+        rbar(mut v, "mini${col}_1", bx, 352.0, 240.0, 38.0, 7.0, PANEL)
+        let hs = [16.0f32, 26.0, 20.0]
+        for j in 0..3u64 {
+            let h = hs[j]
+            rbar(mut v, "mini${col}_1_bar$j", bx + 30.0 + 18.0 * j.to_f32(), 384.0 - h, 8.0, h, 2.0, CYAN)
+        }
+        rbar(mut v, "mini${col}_2", bx, 398.0, 240.0, 38.0, 7.0, PANEL)
+        hbar(mut v, "mini${col}_2_line", bx + 24.0, 417.0, 192.0, 2.0, DIM_BAR)
+        let px = bx + 30.0 + 180.0 * u
+        disc(mut v, "mini${col}_2_halo", px, 418.0, 10.0, ui.Color.with_alpha(AMBER, 0.16))
+        disc(mut v, "mini${col}_2_dot", px, 418.0, 5.5, AMBER)
+    }
+}
+
+/// Shot 23: every gate passed. Six rows light cyan in turn: plan, verifier, picture, sound, sync,
+/// cues.
+priv fn shot_23(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, lt: u64) {
+    let labels = ["PLAN", "VERIFIER", "PICTURE", "SOUND", "SYNC", "CUES"]
+    for i in 0..6u64 {
+        let y = 314.0 + 22.0 * i.to_f32()
+        let lit = bloodshot.ramp(lt, ((250.0 + 620.0 * i.to_f32()) * 1_000_000.0).to_u64(), bloodshot.ms(380))
+        txt(mut v, mut stage, "gate$i", labels[i], X0, y, 13.0, ui.FACE_MONO, bloodshot.mix_color(MUTED, PAPER, lit))
+        hbar(mut v, "gline$i", 250.0, y + 9.0, 560.0, 1.5, bloodshot.mix_color(DIM, CYAN, lit))
+        disc(mut v, "gdot$i", 830.0, y + 10.0, 6.5, bloodshot.mix_color(DIM_BAR, CYAN, lit))
+    }
+}
+
+/// Shot 24: the end card. The rule opens from a visible seed; the amber and cyan end discs ride
+/// its ends; then the film rests.
+priv fn draw_end_card(r: Sheet, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, lt: u64) {
+    txt(mut v, mut stage, "title_kicker", "A FILM IN SIXTY BARS", 480.0 - r.kicker_w * 0.5, 168.0, 14.0, ui.FACE_MONO, CYAN)
+    txt(mut v, mut stage, "title", "ONE CLOCK", 480.0 - r.title_w * 0.5, 194.0, 72.0, ui.FACE_SEMIBOLD, PAPER)
+    txt(mut v, mut stage, "title_sub", "plan. picture. sound. gates. one clock.", 480.0 - r.sub_w * 0.5, 300.0, 22.0, ui.FACE_REGULAR, MUTED)
+    let grow = bloodshot.ease_at(bloodshot.Ease.ExpoOut, bloodshot.ramp(lt, 0u64, bloodshot.ms(600)))
+    let half = 8.0 + 116.0 * grow
+    hbar(mut v, "title_rule", 480.0 - half, 356.0, 2.0 * half, 2.0, PAPER)
+    disc(mut v, "end_beat", 480.0 - half, 357.0, 8.0, AMBER)
+    disc(mut v, "end_gap", 480.0 + half, 357.0, 8.0, CYAN)
+    txt(mut v, mut stage, "title_foot", "A BLOODWEAVE FILM", 480.0 - r.foot_w * 0.5, 486.0, 12.0, ui.FACE_MONO, MUTED)
+}
+
+priv fn draw_visual(
+    k: u64, r: Sheet, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage,
+    shot_start: u64, lt: u64, u: f32,
+) {
+    if k == 0u64 {
+        shot_01(mut v, shot_start, lt, u)
+    } else if k == 1u64 {
+        shot_02(mut v, lt, u)
+    } else if k == 2u64 {
+        shot_03(mut v, lt, u)
+    } else if k == 3u64 {
+        shot_04(mut v, shot_start, lt, u)
+    } else if k == 4u64 {
+        shot_05(mut v, mut stage, lt)
+    } else if k == 5u64 {
+        shot_06(mut v, mut stage)
+    } else if k == 6u64 {
+        shot_07(mut v, mut stage, lt, u)
+    } else if k == 7u64 {
+        shot_08(mut v, u)
+    } else if k == 8u64 {
+        shot_09(mut v, u)
+    } else if k == 9u64 {
+        shot_10(mut v, mut stage)
+    } else if k == 10u64 {
+        shot_11(mut v, lt)
+    } else if k == 11u64 {
+        shot_12(mut v, u)
+    } else if k == 12u64 {
+        shot_13(mut v, lt, u)
+    } else if k == 13u64 {
+        shot_14(mut v, lt)
+    } else if k == 14u64 {
+        shot_15(mut v, mut stage, u)
+    } else if k == 15u64 {
+        shot_16(mut v, lt)
+    } else if k == 16u64 {
+        shot_17(mut v, mut stage, u)
+    } else if k == 17u64 {
+        shot_18(mut v, mut stage, lt)
+    } else if k == 18u64 {
+        shot_19(mut v, mut stage, lt)
+    } else if k == 19u64 {
+        shot_20(r, mut v, mut stage, lt)
+    } else if k == 20u64 {
+        shot_21(mut v, u)
+    } else if k == 21u64 {
+        shot_22(mut v, mut stage, u)
+    } else {
+        shot_23(mut v, mut stage, lt)
+    }
+}
+
+impl bloodshot.Painter for Sheet {
+    fn draw(r: Sheet, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t_ns = sample.t_ns
+        let k = std.num.min<u64>(t_ns / SHOT_NS, 23u64)
+        let shot_start = k * SHOT_NS
+        let lt = t_ns - shot_start
+        let u = ui.clamp01((lt.to_f64() / 5_000_000_000.0).to_f32())
+        let root_st = v.style(ui.Style { bg: .Some(INK) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade.apple_dark().with_grain_frame(sample.frame, 0u64))
+            if k == 23u64 {
+                draw_end_card(r, mut v, mut stage, lt)
+            } else {
+                let (tag, title, sub, hpt) = texts(k)
+                corners(r, mut v, mut stage, tag, count_label(k))
+                head(mut v, mut stage, title, sub, hpt)
+                draw_visual(k, r, mut v, mut stage, shot_start, lt, u)
+            }
+        }
+    }
+}
+
+priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Sheet> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let g0 = clock()
+    let rig = Sheet {
+        top_w: bloodshot.exact_advance("120 BPM / 240 BEATS", 13.0, ui.FACE_MONO)
+        count_w: bloodshot.exact_advance("01 / 24", 12.0, ui.FACE_MONO)
+        title_w: bloodshot.exact_advance("ONE CLOCK", 72.0, ui.FACE_SEMIBOLD)
+        kicker_w: bloodshot.exact_advance("A FILM IN SIXTY BARS", 14.0, ui.FACE_MONO)
+        sub_w: bloodshot.exact_advance("plan. picture. sound. gates. one clock.", 22.0, ui.FACE_REGULAR)
+        foot_w: bloodshot.exact_advance("A BLOODWEAVE FILM", 12.0, ui.FACE_MONO)
+        g_video_w: bloodshot.exact_advance("VIDEO", 13.0, ui.FACE_MONO)
+        g_audio_w: bloodshot.exact_advance("AUDIO", 13.0, ui.FACE_MONO)
+        g_sync_w: bloodshot.exact_advance("SYNC", 13.0, ui.FACE_MONO)
+        g_cues_w: bloodshot.exact_advance("CUES", 13.0, ui.FACE_MONO)
+    }
+    let seq = bloodshot.Seq.new()
+    let names = ["The Grid", "The Plan", "The Shape", "The Clock", "The Frame", "The Look",
+        "The Score", "The Silence", "The Master", "The Check", "The Render", "The Rest"]
+    for i in 0..12u64 {
+        if i > 0u64 {
+            seq.seek(i * 10_000_000_000u64)
+        }
+        let _ = seq.beat(names[i])
+    }
+    seq.seek(DURATION_NS)
+    let cuts: Vec<u64> = Vec.with_capacity(23u64)
+    for i in 1..SHOTS {
+        cuts.push(i * SHOT_NS)
+    }
+    let clips: Vec<bloodshot.AudioClip> = match path {
+        .Some(wav) => {
+            // Silence opens the film and closes it: the first tick is beat 1 (0.5 s), the last is
+            // beat 239 (119.5 s). Every beat has a tick; bar lines ring 660 Hz; every cut (every
+            // 10 beats) adds a riser and an impact under an 880 Hz tick. Act turns (beats 60,
+            // 120, 180) carry the larger accent.
+            let track = audio.sfx.Track.new(DURATION_NS, 48000u32)
+            for b in 1..BEATS {
+                let t = g0.beat_s(b)
+                let pan: f32 = -0.45 + 0.9 * (b.to_f32() / 240.0)
+                if b % 10u64 == 0u64 {
+                    let is_scene = b % 20u64 == 0u64
+                    let is_act = b % 60u64 == 0u64
+                    let tick_lvl: f32 = if is_act { -12.0 } else if is_scene { -14.0 } else { -15.0 }
+                    let (lead, rise_lvl): (f64, f32) = if is_act { (0.80, -25.0) } else if is_scene { (0.50, -28.0) } else { (0.35, -30.0) }
+                    let (pitch, hit_lvl): (f64, f32) = if is_act { (1.0, -15.0) } else if is_scene { (0.82, -19.0) } else { (0.72, -22.0) }
+                    track.add_harmonic_tick(t, 880.0, pan, tick_lvl)
+                    track.add_anticipation_riser(t, lead, rise_lvl)
+                    track.add_cinema_impact(t, pitch, hit_lvl)
+                } else if b % 4u64 == 0u64 {
+                    track.add_harmonic_tick(t, 660.0, pan, -19.0)
+                } else {
+                    track.add_harmonic_tick(t, 440.0, pan, -25.0)
+                }
+            }
+            bloodshot.write_wav_i16(wav, track.master_clean(-19.0, -2.0))?
+            [bloodshot.AudioClip.single(wav)]
+        }
+        .None => []
+    }
+    bloodshot.Scene<Sheet> {
+        title: "One Clock"
+        duration_ns: DURATION_NS
+        tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(30u32), shutter_samples: bloodshot.SubSamples(8u8), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: rig
+        cuts: cuts
+        auto_glide: true
+        audio: clips
+    }
+}
+
+/// One Clock with its default inputs, for tools that need a Scene value.
+pub fn one_clock_scene() -> bloodshot.Scene<Sheet> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    build_scene(.Some("target/one_clock.wav"))?
+}
+
+/// Run One Clock with explicit film CLI arguments. The synthesized WAV goes to a temp file only
+/// when the requested command uses audio, so silent stills skip the score.
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if !opts.uses_audio() {
+            return bloodshot.run_scene_cli(build_scene(.None)?, opts)
+        }
+        let tmp_dir = std.sys.temp_dir()
+        let (pid, nonce) = std.sys.Fs.temp_seed("one-clock")
+        let wav = std.path.join_in(std.path.host_flavor(), tmp_dir, "bloodshot-one-clock-${pid}-${nonce}.wav")
+        defer { std.sys.Fs.remove(wav) ?? () }
+        bloodshot.run_scene_cli(build_scene(.Some(wav.clone()))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("One Clock: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

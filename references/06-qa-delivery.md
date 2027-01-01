@@ -13,19 +13,24 @@ gates in order, what each one reads and writes, and how the media kit is built.
 | 4 | Render | `./tools/bloodweave render <slug>` | exit 0, expected frame count and size |
 | 5 | Audio | `./tools/bloodweave audio <slug>` then `./tools/bloodweave qa <slug>` | `passed: true`, all 11 checks true |
 | 6 | Video QA | `./tools/bloodweave qa <slug>` → `out/qa-video.json` | `passed: true`, no flash violations |
-| 7 | QA (sync, cues) | `./tools/bloodweave qa <slug>` → `out/qa-sync.json`, `out/qa-cues.json` | cues within ±150 ms |
+| 7 | QA (sync, cues) | `./tools/bloodweave qa <slug>` → `out/qa-sync.json`, `out/qa-cues.json` | cues within ±150 ms; `--sync` reported as it is |
 | 8 | Eyes | view stills / contact sheet / preview | no visible defect |
 
 The launcher syncs the film into the engine first (`src/examples/studies/<name>/main.blood`) so the
 engine always builds the current source. `./tools/bloodweave qa <slug>` runs four passes and writes
 `out/qa-video.json`, `out/qa-audio.json`, `out/qa-sync.json` (cut detector) and `out/qa-cues.json`
-(cut times taken from `film.json` via `filmcheck --cuts`).
+(cut times taken from `film.json` via `filmcheck --cuts`). When the plan declares `holds[]`, the
+launcher reads them with `filmcheck --holds` and passes each range as `--hold FROM..TO` to the
+three picture passes. Its summary prints the video warning count, e.g.
+`video: "passed":true warnings=20`, and one `holds:` line when holds were passed.
 
 ## 2. Plan gate (`filmcheck`)
 
-Covered in reference 01. Demo results: 2D film — 4 shots, 2 scenes, 3 cuts, 209 checks, 0 findings;
-3D film — 2 shots, 2 scenes, 1 cut, 133 checks, 0 findings (`--cuts` prints `2.0`). The
-checker's 9 tests run in the Blood VM: `cd tools/filmcheck && blood test --engine vm`.
+Covered in reference 01. Results: The Quiet Interval — 4 shots, 2 scenes, 3 cuts, 209 checks, 0
+findings; Amber, at Rest — 2 shots, 2 scenes, 1 cut, 133 checks, 0 findings (`--cuts` prints
+`2.0`); One Clock — 24 shots, 12 scenes, 23 cuts, 2125 checks, 0 findings, 4 holds (`--holds`
+prints `25.0..30.0,45.0..50.0,87.6..90.0,115.6..120.0`). The checker's 12 tests run in the Blood VM:
+`cd tools/filmcheck && blood test --engine vm`.
 
 ## 3. Verifier gate
 
@@ -57,6 +62,12 @@ defect family on its first build. Its `audit` counters read `min_font_pt: 12.0` 
 `max_shutter_step_px: 0.0` and `max_frame_step_px: 0.0`: the verifier audits the text overlay and
 timeline, **not** the 3D plate. Plate quality and in-path motion rest on stills, 1:1 crops and
 video QA.
+
+One Clock (2D, 120 s, 3600 frames): `CLEAN (3600 frames, 0 findings)` with 0 warnings in 690 ms
+(`verify.json`; the render's own re-check printed 666 ms). `max_shutter_step_px` 4.64,
+`max_frame_step_px` 74.22 (the declared cut jumps), `peak_quads` 69 of 4096,
+`min_font_pt` 12.0, `max_pad_asymmetry_pt` 133.62. The verifier audits all 3600 frames of a 2D
+film; the 690 ms shows CPU verification is not the bottleneck at length.
 
 `./scripts/bloodshot verify <film> --json`, `./scripts/bloodshot inspect <film> f34` (layout JSON),
 `./scripts/bloodshot scout <film>` and `./target/<film> --lint --json` are the upstream inspection
@@ -100,6 +111,11 @@ tools for digging into a finding.
   the film: spp 32, bounces 3, denoise passes 3, 4 meshes, 2 area lights. An earlier run at
   spp 16 / denoise 2 took 59.0 s (~2.0 fps) but showed mild speckle in 1:1 crops. Render time
   scales with samples per pixel, not with shutter taps.
+- One Clock master (2D long form, `render one-clock`): 3600 frames, 1920×1080 @ 30 fps, 8 shutter
+  taps, Hann 180°, dedup 0/3600, **321.9 s** (5 min 22 s, ~11.1 fps), 345,645,905 bytes, 23.0 Mb/s,
+  H.264 + AAC 48 kHz stereo, 120.000 s. A 90-frame range [600..690) took 8.3 s (~10.8 fps); a
+  30-frame range 3.6 s. Two 30-frame renders of [600..630) decoded to the same frame MD5
+  (`b07d3cbe…`) and the same size (2,909,475 bytes).
 - `--from fA --to fB` end is exclusive. Ranges are the fastest way to check motion and audio on a
   section before the full render.
 - Upstream modes not used here: `--draft` (960×540, 30 fps, 1 tap, no audio) and `--previs`
@@ -137,6 +153,24 @@ slow motion or shorten the hold.
 frames 89–119 (31 frames, max MAD 0.00046) — the landing at 3.0 s and the rest hold to the end.
 That hold is the point of the film; the gate passes.
 
+**Long film (One Clock, 3600 frames):** with the plan's 4 holds passed as `--hold`,
+`passed: true`, peak general flashes 1/s, red 0, violations 0, flash warnings 0, black head/tail
+0, `low_luma_spans: []`, `warning_count: 20`, 20 frozen spans covering 2708 frames. Without the
+holds the same film reported 23 spans covering 3226 frames (one per shot, plus partial spans at
+shots 5 and 13 and the end card). What freeze QA measures: a span is frozen when the
+cell-averaged linear-RGB MAD between consecutive frames is ≤ 0.0005 for ≥ 30 frames. On a quiet
+1080p typographic shot the moving element (a dot, a 2 px playhead, a 22 px tile) changes too few
+cells to lift MAD above the floor, so a shot that visibly moves still counts as frozen. This is
+advisory: `passed` stays true, `warnings` does not fail, and `--strict-health` would turn black
+head/tail, crushed low-luma and frozen spans into failures.
+
+- **`--hold FROM..TO`** (seconds, repeatable; `27s..30s` also works) exempts every frame in
+  `[FROM, TO)` from freeze spans and splits spans at hold edges. Holds come from the plan's
+  `holds[]` (see reference 07); `bloodweave qa` passes them. Use holds only for ranges that are
+  truly still (still panels, rest holds); do not mark moving shots to quiet the metric.
+- To reduce warnings in honest moving shots, move more area (a full-width layer drift, a filling
+  bar) or shorten the hold.
+
 ## 7. Audio QA and cue sync
 
 Covered in reference 05. Demo:
@@ -159,6 +193,25 @@ Covered in reference 05. Demo:
   `matched: 1`, median offset −1.00 ms (worst frame 60, cut 2.0000 s, onset 2.0010 s). The 3D
   film has a bright-frame cut the detector can see; its `qa-sync.json` is tracked.
 
+One Clock (2D long form, 3600 frames, 285 cues):
+
+- `qa --audio out/audio.wav --json` → `passed: true`, integrated −19.09 LUFS, max momentary
+  −11.68 LUFS, true peak −2.10 dBTP, LRA 3.29 LU, RMS −22.26 dBFS, crest 20.16 dB, stereo
+  correlation 0.9208, clicks 0, clipped 0, edges −90.55 / −89.96 dBFS, 11/11 checks true. Audio
+  synthesis took 2.774 s; the WAV is 5,760,000 frames (23,040,044 bytes).
+- `./tools/bloodweave qa one-clock` → `qa-cues.json`: `passed: true`, 23/23 cues matched in
+  ±150 ms. 22 cues report `delta_ms: 1.0` at the exact cut frame; cue `20.0` reports
+  `video_frame: 601`, `video_ms: 20033.3`, `audio_ms: 20001.0`, `delta_ms: -32.33`. Cause: `--cues`
+  does not take the frame at the cue time; for each cue it scans the ±150 ms window and picks the
+  frame `fi` with the **largest** `|luma[fi] − luma[fi−1]|`. At 20.0 s the cut's luma step is soft
+  and the next frame's step was larger, so the report paired the audio onset with frame 601. The
+  audio is 1 ms late, not 32 ms. Always read `audio_ms` beside `delta_ms`, and expect up to one
+  frame (33.3 ms at 30 fps) of apparent offset on soft cuts.
+- `qa --video out/final.mp4 --sync out/audio.wav --json` → `passed: true`, `cuts: 0`,
+  `matched: 0`. None of the 23 ink-to-ink cuts reaches the detector's luma-step floor. Keep the
+  JSON, report `cuts: 0`, and do not present it as sync proof.
+- QA wall time for the four passes on 3600 frames: 79 s.
+
 ## 8. Media kit
 
 Tracked in `docs/media/<slug>/` (the master itself stays out of git):
@@ -179,6 +232,13 @@ sheet six master frames (f30, f52, f60, f75, f99, f119) tiled 3×2 at 640 × 360
 stills at 1920 × 1080; `preview-720p.mp4` 1280 × 720, libx264 CRF 17, AAC 160k → 653,371 bytes;
 `verify.json`; `qa-video.json`; `qa-audio.json`; `qa-sync.json` (1 cut matched, −1.00 ms);
 `qa-cues.json` (1/1, 1.0 ms).
+
+Long film media kit (`docs/media/one-clock/`): `poster.jpg` 1920 × 1080 of the end card f3540;
+`contact-sheet.jpg` 24 hero frames decoded from the master, tiled 4×6 at 480 × 270 (1920 × 1620);
+12 stills at 1920 × 1080 (one per scene); `preview-720p.mp4` 1280 × 720, libx264 preset slow
+**CRF 20**, AAC 128k → 6,097,816 bytes (CRF 17 gave 18.8 MB; CRF 22 gave 3.6 MB); `verify.json`;
+`qa-video.json`; `qa-audio.json`; `qa-sync.json` (0 cuts); `qa-cues.json` (23/23; 22 at 1.0 ms,
+1 at −32.33 ms).
 
 Keep `films/<slug>/out/` in `.gitignore` (masters, WAV, QA working files, test ranges).
 
@@ -209,7 +269,10 @@ What worked on this machine (Windows 10 x64, Git Bash, LLVM 22.1.0, RTX 3070):
 | `motion[jiggle]` in verify | Stop-start glides or sharp resets | Use constant-speed glides; make decorative pulses static or smooth |
 | Audio QA `sof_chop` / `eof_chop` false | Sound in the first/last 20 ms | Move the first cue to beat 1 or later; end before the last 20 ms |
 | `qa --cues requires both picture and audio` | Only one input given | Pass `--video FILE --audio FILE.wav --cues "…"` |
-| `qa --sync` shows `cuts: 0` | No hard cut detected | Measure with `--cues`; keep the `--sync` result as reported |
+| `qa --sync` shows `cuts: 0` | No hard cut detected (typical for dark typographic cuts) | Measure with `--cues`; keep the `--sync` result as reported |
+| Frozen warnings in most shots of a quiet 2D film | Small moving areas stay under the 0.0005 MAD floor | Declare truly still ranges in `holds[]`; accept the rest as advisory, or move more area |
+| `--cues` shows `video_frame` one frame after the cue and `delta_ms` ≈ −33 ms | Soft cut: QA picked the frame with the strongest luma step in ±150 ms | Check `audio_ms`; no fix needed if the onset is on the cue |
+| 720p preview is 15–20 MB | Template CRF 17 does not fit a long type-and-grain film | Use CRF 20 slow (half the size) or CRF 22; keep 720p |
 | `--stills` fails with missing font | Font not on this host | Upstream uses system fonts; check `references/engine.md` in the checkout |
 | Render fails on a fresh checkout | Engine not set up or no GPU host | Run `./tools/setup.sh`; check `./scripts/bloodshot probe --json` |
 
@@ -219,7 +282,8 @@ What worked on this machine (Windows 10 x64, Git Bash, LLVM 22.1.0, RTX 3070):
 - [ ] Stills reviewed; contact sheet built from the final master
 - [ ] Master rendered with `--preset print`; frame count, duration and size recorded
 - [ ] `qa-video.json`, `qa-audio.json`, `qa-cues.json` saved; all `passed: true`
-- [ ] Warnings (for example frozen spans) explained in the treatment
-- [ ] What was not checked is written down
+- [ ] Intentional still ranges listed in `film.json` `holds[]`; remaining warnings (for example
+      frozen spans) explained in the treatment
+- [ ] What was not checked is written down (no human playback; cut detector limits)
 - [ ] Media kit copied to `docs/media/<slug>/`; master excluded from git
 - [ ] README and TREATMENT numbers match the saved JSON

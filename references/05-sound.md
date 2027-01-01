@@ -60,6 +60,27 @@ Measured result (`qa-audio.json`): integrated −19.14 LUFS, max momentary −13
 −2.10 dBTP, LRA 2.85 LU, RMS −22.85 dBFS, crest 20.75 dB, stereo correlation 0.9262, DC offset
 0.00032, clicks 0, clipped samples 0, first and last 20 ms about −90 dBFS.
 
+### One Clock: a two-minute score (285 cues)
+
+Grid: 120 BPM, 240 beats, 60 bars. One tick on every beat from beat 1 to beat 239; a riser and an
+impact on every cut (every 10 beats, 23 cuts). The plan lists all 285 cues; the film synthesizes
+them in one loop over the beats.
+
+| Element | Beats | Sound | Level |
+|---|---|---|---|
+| Plain tick | 180 beats, not a bar line | 440 Hz harmonic tick | −25 dB |
+| Bar tick | 60 bar lines (every 4th beat) | 660 Hz | −19 dB |
+| Cut tick | 23 cuts (every 10th beat) | 880 Hz | −15 dB; −14 dB at scene cuts (every 20 beats); −12 dB at act turns (60, 120, 180) |
+| Riser | into every cut | anticipation riser, lead 0.35 / 0.50 / 0.80 s at shot / scene / act cuts | −30 / −28 / −25 dB |
+| Impact | on every cut | cinema impact, pitch 0.72 / 0.82 / 1.00 at shot / scene / act cuts | −22 / −19 / −15 dB |
+| Pan | all cues | `−0.45 + 0.9 × beat / 240` | left to right over the film |
+| Master | whole film | `master_clean(-19.0, -2.0)` | −19 LUFS target, −2.0 dBTP ceiling |
+
+Measured (`qa-audio.json`): accepted on the first run, 11/11 checks; integrated −19.09 LUFS, max
+momentary −11.68 LUFS, true peak −2.10 dBTP, LRA 3.29 LU, RMS −22.26 dBFS, crest 20.16 dB,
+stereo correlation 0.9208, clicks 0, clipped 0, edges −90.55 / −89.96 dBFS. Synthesis took 2.774 s
+(5,760,000 frames, 23,040,044 bytes).
+
 ## 3. Rules that keep audio QA green
 
 Bloodshot's `qa --audio <wav> --json` evaluates 11 checks. All must be true.
@@ -118,10 +139,20 @@ Two QA forms exist:
 - `--cues` requires both picture and audio inputs (`--video FILE --audio FILE.wav`).
   `./tools/bloodweave qa <slug>` runs it automatically: it reads the cut times from `film.json`
   through `filmcheck --cuts` and writes `out/qa-cues.json` beside the video, audio and sync reports.
-- The cue report shows the picture frame at each cue time, a luma delta, and the nearest audio onset
-  with `delta_ms`. Demo: frames 150 / 300 / 450 at 2500 / 5000 / 7500 ms; onsets within **1.0 ms**.
-- The `--sync` detector found **0 picture cuts** on the demo (the cuts are dark-to-dark typographic
-  changes, not histogram cuts), so it cannot confirm sync here. Report that honestly; use `--cues`.
+- **What the cue report picks.** For each cue QA scans ±150 ms, takes the frame `fi` with the
+  **largest** luma step `|luma[fi] − luma[fi−1]|` (not the frame at the cue time), and the
+  strongest audio onset in the window; `delta_ms = audio_ms − video_ms`. On a hard cut that is the
+  cut frame. Demo: frames 150 / 300 / 450 at 2500 / 5000 / 7500 ms; onsets within **1.0 ms**.
+- **Soft cuts can pick the next frame.** One Clock (23 cues): 23/23 matched within ±150 ms; 22
+  cues show `delta_ms: 1.0` at the cut frame, and cue `20.0` shows `video_frame: 601`
+  (`video_ms: 20033.3`), `audio_ms: 20001.0`, `delta_ms: -32.33`. The 20.0 s cut has a soft luma
+  step and the next frame's step was larger, so QA paired the audio with frame 601. The audio is
+  +1 ms, not −32 ms. Read `audio_ms` beside `delta_ms`; one frame (33.3 ms at 30 fps) of apparent
+  offset is normal on soft cuts and stays well inside the ±150 ms window.
+- The `--sync` detector found **0 picture cuts** on the demo and **0 of 23** on One Clock (the cuts
+  are dark-to-dark typographic changes, below the detector's luma-step floor; it passed with
+  `cuts: 0, matched: 0`), so it cannot confirm sync on 2D typographic films. Report that honestly;
+  use `--cues`.
 
 ## 5. Sound workflow
 
@@ -131,7 +162,9 @@ Two QA forms exist:
 3. Build the track in `build_scene`: ticks first, then risers/impacts, then anything extra. Keep
    the first and last 20 ms empty.
 4. Master, export `out/audio.wav`, run `qa --audio`.
-5. Render the master with audio, run `./tools/bloodweave qa <slug>` (video, audio, sync and cue QA).
+5. Render the master with audio, run `./tools/bloodweave qa <slug>` (video, audio, sync and cue
+   QA). For a long film, `qa-cues.json` lists every cut; check the count and any cue whose
+   `video_frame` is not the expected cut frame.
 6. Listen to the compressed MP4 through speakers or headphones before delivery. Automated gates
    cannot hear masking or taste.
 

@@ -27,7 +27,7 @@ Zero text-to-video. Zero generative pixels. Every frame and every sample comes f
 
 ---
 
-## Two films, built by the skill
+## Three films, built by the skill
 
 ### Film 1 · The Quiet Interval (2D stage)
 
@@ -65,14 +65,34 @@ overlay.
 - Source: [`main.blood`](films/amber-at-rest/main.blood) · plan: [`film.json`](films/amber-at-rest/film.json)
 - QA data: [`docs/media/amber-at-rest/`](docs/media/amber-at-rest/) (`verify.json`, `qa-video.json`, `qa-audio.json`, `qa-sync.json`, `qa-cues.json`)
 
+### Film 3 · One Clock (2D stage, 120 s long-form)
+
+[![One Clock — end card](docs/media/one-clock/poster.jpg)](docs/media/one-clock/preview-720p.mp4)
+
+**One Clock** · 120.0 s · 1920×1080 at 30 fps · 120 BPM · 240 beats · 60 bars · 24 shots ·
+12 scenes · 4 acts · 23 cuts, every 10 beats (5, 10, … 115 s).
+
+The first long-form film: the BloodWeave method shown at length in four 30 s acts — The Plan, The
+Picture, The Sound, The Gates. Each 5 s shot makes one statement on screen; one element moves at
+constant speed per shot (a pulse on a 60-bar rule, a 60-dot dial, 24 tiles, a meter filling to
+−19 LUFS); all type is on screen from the cut frame. The score has 285 cues — a tick on every
+beat, a riser and an impact on every cut — and opens and closes in silence.
+
+- Preview (720p, 6.1 MB, CRF 20): [`docs/media/one-clock/preview-720p.mp4`](docs/media/one-clock/preview-720p.mp4)
+- Contact sheet (24 hero frames from the master, 4×6): [`docs/media/one-clock/contact-sheet.jpg`](docs/media/one-clock/contact-sheet.jpg)
+- Treatment and measured facts: [`films/one-clock/TREATMENT.md`](films/one-clock/TREATMENT.md)
+- Source: [`main.blood`](films/one-clock/main.blood) · plan: [`film.json`](films/one-clock/film.json)
+- QA data: [`docs/media/one-clock/`](docs/media/one-clock/) (`verify.json`, `qa-video.json`, `qa-audio.json`, `qa-sync.json`, `qa-cues.json`)
+
 ---
 
 ## Measured results
 
 All numbers below come from real runs on the build machine: Windows 10 x64, Git Bash, LLVM 22.1.0
 clang, NVIDIA RTX 3070, 16 threads, 40 GB RAM. Raw JSON is in
-[`docs/media/the-quiet-interval/`](docs/media/the-quiet-interval/) and
-[`docs/media/amber-at-rest/`](docs/media/amber-at-rest/).
+[`docs/media/the-quiet-interval/`](docs/media/the-quiet-interval/),
+[`docs/media/amber-at-rest/`](docs/media/amber-at-rest/) and
+[`docs/media/one-clock/`](docs/media/one-clock/).
 
 ### Film 1 · The Quiet Interval (2D stage)
 
@@ -102,6 +122,24 @@ clang, NVIDIA RTX 3070, 16 threads, 40 GB RAM. Raw JSON is in
 | Cut detector | `qa --video out/final.mp4 --sync out/audio.wav --json` | **passed** · 1 cut detected, 1 matched, median offset −1.00 ms (frame 60, cut 2.0000 s, onset 2.0010 s) |
 | Cue sync | `./tools/bloodweave qa amber-at-rest` → `out/qa-cues.json` (cue `2.0`) | **passed** · 1/1 cue matched, delta 1.0 ms |
 
+### Film 3 · One Clock (2D stage, 120 s)
+
+| Gate | Command | Result |
+|---|---|---|
+| Plan | `./tools/bloodweave check one-clock` | **PASS** · 24 shots, 12 scenes, 23 cuts, 2125 checks, 0 findings; 4 holds, `--holds` prints `25.0..30.0,45.0..50.0,87.6..90.0,115.6..120.0` |
+| filmcheck tests | `blood test --engine vm` in `tools/filmcheck` | **12 / 12 passed** (listed 12, executed 12, passed 12, refused 0) |
+| Verifier | `./tools/bloodweave verify one-clock` | **CLEAN** · 3600 frames, 0 findings, 0 warnings, 690 ms (`max_shutter_step_px` 4.64, `max_frame_step_px` 74.22, `peak_quads` 69, `min_font_pt` 12.0) |
+| Audio | `./tools/bloodweave audio one-clock` | 2.774 s → `out/audio.wav` 5,760,000 frames, 48 kHz stereo 16-bit, 23,040,044 bytes |
+| Render | `./tools/bloodweave render one-clock` (`--preset print`) | 3600 frames at 1920×1080 @ 30 fps in **321.9 s** (~11.1 fps), 8 shutter taps, Hann 180°, dedup 0/3600 |
+| Range render | `render one-clock out/range_test.mp4 --from f600 --to f690` | 90 frames [600..690) in 8.3 s (~10.8 fps) |
+| Determinism | two renders of [600..630), `ffmpeg -f framemd5` | decoded frame MD5 `b07d3cbe…` identical; 2,909,475 bytes each |
+| Master | `out/final.mp4` | 345,645,905 bytes · H.264 1920×1080 @ 30 fps + AAC 48 kHz stereo · 120.000 s · 23.0 Mb/s |
+| Video QA | `./tools/bloodweave qa one-clock` → `out/qa-video.json` | **passed** · peak general flashes 1/s, red 0, violations 0, black head/tail 0, low-luma 0, **warnings 20** (frozen spans; 2708 of 3600 frames) with 4 holds; 23 warnings / 3226 frames without holds |
+| Audio QA | `qa --audio out/audio.wav --json` | **passed** · −19.09 LUFS, max momentary −11.68 LUFS, −2.10 dBTP, LRA 3.29 LU, RMS −22.26 dBFS, stereo corr 0.9208, clicks 0, clipped 0, edges −90.55 / −89.96 dBFS, 11/11 checks true |
+| Cut detector | `qa --video out/final.mp4 --sync out/audio.wav --json` | passed but `cuts: 0`, `matched: 0`: the detector sees none of the 23 dark typographic cuts; not sync proof |
+| Cue sync | `./tools/bloodweave qa one-clock` → `out/qa-cues.json` (23 cut times from the plan) | **passed** · 23/23 cues matched within ±150 ms; 22 at delta 1.0 ms, cue 20.0 at −32.33 ms (frame 601 picked; audio onset 20.001 s) |
+| QA runtime | `./tools/bloodweave qa one-clock` (four passes) | 79 s wall clock |
+
 What the runs do not prove is listed under [Limits](#limits).
 
 ### What the first runs caught (and how the film changed)
@@ -125,18 +163,31 @@ After those fixes: verifier CLEAN with 0 findings and 0 warnings, audio QA 11/11
 The verifier reported no findings on the first build of the 3D film. Video QA passes with one
 frozen-span warning on frames 89–119: the landing at 3.0 s and the rest hold to the end.
 
+### What the long-form run caught (and how the skill changed)
+
+One Clock passed `filmcheck`, the verifier (3600 frames, CLEAN, 0 findings, 0 warnings) and audio QA
+(11/11) on its first run. The long run exposed four things the short films never showed:
+
+| Finding | Cause | Change |
+|---|---|---|
+| Video QA: 23 frozen-span warnings (3226 / 3600 frames = 90 %), `passed: true` | Freeze QA flags any run of ≥ 30 frames whose cell-averaged MAD stays ≤ 0.0005. On a quiet 1080p typographic frame a moving dot, playhead or 22 px tile covers too little area to lift MAD above the floor, so almost every moving shot counts as frozen | Declared the 4 genuinely still ranges in the plan (`holds[]`): `filmcheck` validates them, prints them with `--holds`, and `bloodweave qa` passes each as `--hold FROM..TO`. Warnings fell 23 → 20 (2708 frames); the rest are small-area motion, advisory only |
+| `qa --sync`: `cuts: 0, matched: 0` | The cut detector needs a large luma step (MAD ≥ 0.08 over local contrast); ink-to-ink cuts are far below it | Cue sync stays the gate for 2D typographic films: `--cues` from the plan matched 23/23 cuts within ±150 ms |
+| Cue 20.0 reports `video_frame: 601`, `delta_ms: −32.33`; the other 22 cues 1.0 ms | `--cues` pairs the audio onset with the frame of the **strongest luma step** in ±150 ms. The 20.0 s cut has a soft step; the next frame's step was larger. Audio onset is 20.001 s (+1 ms) | No film change; documented: read `audio_ms` with `delta_ms` on soft cuts. A `video_frame` one frame after the cue is not a sync error |
+| 720p preview at CRF 17 was 18.8 MB | The 4–10 s template bitrate does not fit a 120 s type-and-grain film | Long preview: CRF 20 slow, AAC 128k → 6.1 MB; CRF 22 → 3.6 MB |
+| `filmcheck` could not carry intentional holds | Freeze QA already had `--hold`, but the plan and launcher had no holds field | Added `holds[]` (`from_s`, `to_s`, `note`) to plan, checker (`holds.range`, `holds.order`), `filmcheck --holds` and `bloodweave qa`; launcher prints `warnings=N`; 9 → 12 VM tests |
+
 ---
 
 ## What BloodWeave adds
 
 | Layer | Lives here | Notes |
 |---|---|---|
-| Plan contract | `film.json` + `tools/filmcheck` | Canvas and frame math, beat-grid cuts, shot tiling, read-hold rule, act/scene coverage, audio cue plan, quiet file edges, loudness range. Written in Blood with `std.json`; 9 VM tests; `--cuts` prints the plan's cut times for cue sync. |
-| Launcher | `tools/bloodweave` | Syncs `films/<slug>/main.blood` into the engine checkout as `src/examples/studies/<name>/main.blood` and drives `verify`, `beats`, `stills`, `render`, `audio` and `qa` (video, audio, sync and cue QA). |
+| Plan contract | `film.json` + `tools/filmcheck` | Canvas and frame math, beat-grid cuts, shot tiling, read-hold rule, act/scene coverage, intentional holds, audio cue plan, quiet file edges, loudness range. Written in Blood with `std.json`; 12 VM tests; `--cuts` prints cut times and `--holds` prints hold ranges for QA. |
+| Launcher | `tools/bloodweave` | Syncs `films/<slug>/main.blood` into the engine checkout as `src/examples/studies/<name>/main.blood` and drives `verify`, `beats`, `stills`, `render`, `audio` and `qa` (video, audio, sync and cue QA; passes plan holds as `--hold`, prints `warnings=N`). |
 | Setup | `tools/setup.sh` | Clones Bloodshot at the researched commit, adds the Windows `mkdir -m` shim, runs `./scripts/bloodshot setup`. |
 | Workflow | `SKILL.md` + `references/01`–`08` | Director pipeline from brief to delivery: plan, Blood for films, 2D stage, 3D path (verified by film 2), sound, QA, long form, research notes. |
-| Demo films | `films/the-quiet-interval/` · `films/amber-at-rest/` | 2D stage film and `Scene3D` 3D film, each with `film.json`, `main.blood`, `TREATMENT.md`, QA output (local). |
-| Media kits | `docs/media/the-quiet-interval/` · `docs/media/amber-at-rest/` | Poster, contact sheet, six stills, 720p preview, QA JSON for each film. |
+| Demo films | `films/the-quiet-interval/` · `films/amber-at-rest/` · `films/one-clock/` | 2D short, `Scene3D` 3D short and 2D long-form film, each with `film.json`, `main.blood`, `TREATMENT.md`, QA output (local). |
+| Media kits | `docs/media/the-quiet-interval/` · `docs/media/amber-at-rest/` · `docs/media/one-clock/` | Poster, contact sheet, stills, 720p preview, QA JSON for each film. |
 
 ---
 
@@ -164,6 +215,14 @@ export BLOODSHOT_DIR=/path/to/bloodshot
 ./tools/bloodweave render amber-at-rest                     # 120 frames at 1080p30, ~1.1 fps on the build machine
 ./tools/bloodweave audio amber-at-rest
 ./tools/bloodweave qa amber-at-rest
+
+# 5. Run the long-form demo film (120 s, 3600 frames at 1080p30)
+./tools/bloodweave check one-clock                      # 24 shots, 12 scenes, 4 acts, 2125 checks
+./tools/bloodweave verify one-clock                     # 3600 frames, CLEAN, 690 ms
+./tools/bloodweave render one-clock out/watch.mp4 --from f600 --to f690   # 90-frame range, ~8 s
+./tools/bloodweave render one-clock                     # full master, ~5.5 min at ~11 fps (346 MB)
+./tools/bloodweave audio one-clock
+./tools/bloodweave qa one-clock                         # four QA passes, ~79 s
 ```
 
 Requirements: Git, curl, tar, Clang 16+ (LLVM 22.1.0 was used here), a GPU host that Bloodshot
@@ -199,13 +258,19 @@ bloodweave/
 │   ├── main.blood               film source (namespace bloodshot.amber_at_rest, Scene3D)
 │   ├── TREATMENT.md             creative treatment + measured 3D facts
 │   └── out/                     local master, WAV, QA JSON (git-ignored)
+├── films/one-clock/
+│   ├── film.json                plan (120 s, 24 shots, 12 scenes, 4 acts, 4 holds, 285 cues)
+│   ├── main.blood               film source (namespace bloodshot.one_clock, 2D stage)
+│   ├── TREATMENT.md             creative treatment + measured long-form facts
+│   └── out/                     local master, WAV, QA JSON (git-ignored)
 ├── tools/
 │   ├── bloodweave               launcher (bash)
 │   ├── setup.sh                 engine setup helper (bash)
 │   ├── win/mkdir                Git Bash `mkdir -m` shim
 │   └── filmcheck/               Blood package: main.blood, filmcheck_tests.blood, package.blood
 ├── docs/media/the-quiet-interval/   poster, contact-sheet, stills/, preview-720p.mp4, QA JSON
-└── docs/media/amber-at-rest/        poster, contact-sheet, stills/, preview-720p.mp4, QA JSON
+├── docs/media/amber-at-rest/        poster, contact-sheet, stills/, preview-720p.mp4, QA JSON
+└── docs/media/one-clock/            poster, contact-sheet (24 frames), 12 stills, preview-720p.mp4, QA JSON
 ```
 
 ---
@@ -217,13 +282,16 @@ bloodweave/
 - **canvas**: even `width_px` / `height_px`, delivery `fps` (24/25/30/48/50/60), `duration_s`
 - **tempo**: `bpm`, `beats_per_bar`, `beats`, with `duration_s = beats × 60 / bpm`
 - **acts[]** and **scenes[]**: contiguous ranges over the shots (scenes are required above 12 shots)
+- **holds[]** (optional): intentional still ranges `from_s`, `to_s` (ascending, inside the film),
+  passed to picture QA as `--hold`
 - **shots[]**: `start_s`, `end_s`, whole `start_beat`, `end_beat`, `camera`, `lighting`, `story`,
   `seen`, `hero_s`, and every display line (`text`, `size_pt`, `reveal_s`)
 - **audio**: `bpm`, `target_lufs` in −24..−12, `true_peak_dbtp` ≤ −1.0, and `cues[]`
 
 `filmcheck` then enforces: shots tile `[0, duration]` with no gap; cuts on whole beats; shot length
 1.0–8.0 s; read-hold for display lines of 22 pt or more; a cue within 0.02 s of every cut; no cue in
-the first or last 20 ms; cue kinds from a fixed set; scenes inside acts and covering every shot.
+the first or last 20 ms; cue kinds from a fixed set; scenes inside acts and covering every shot;
+holds ordered and inside the film.
 Details: [`references/01-preproduction.md`](references/01-preproduction.md).
 
 ---
@@ -249,32 +317,43 @@ Short version:
 
 ## Limits
 
-- **No human playback review.** For each film six frames decoded from the master were reviewed
-  visually (stills and contact sheet), plus 960 × 540 test stills during look development and two
-  1:1 crops for the 3D film. Automated checks covered all frames of both films. No one watched
-  either film in full with sound; play the previews before calling the mix and pacing final.
+- **No human playback review.** From the masters, 6 frames per short film were reviewed visually
+  and 24 hero frames plus 12 full-size stills for One Clock, plus 960 × 540 test stills during look
+  development and two 1:1 crops for the 3D film. Automated checks covered all frames of all three
+  films. No one watched or listened to any film in full; play the previews before calling the mix
+  and pacing final.
 - **Platform.** Everything here was run on Windows 10 x64 with Git Bash. Linux and macOS paths
   follow the upstream Bloodshot setup docs and were not run on this machine. Bloodshot on Windows
   needs LLVM/Clang and the `tools/win/mkdir` shim; `tools/bloodweave` handles the shim.
 - **Upstream is moving.** Blood is pre-alpha and Bloodshot 0.1.0 promises no backward compatibility
   before 1.0. `tools/setup.sh` pins the commit this repo was built against. Newer `dev` commits
   may rename or change APIs.
-- **Film-level warnings.** Video QA passes with 4 frozen-span warnings on the 2D film (held
-  typographic layouts) and 1 on the 3D film (frames 89–119, the intended rest hold at the end).
-  Audio QA passes all 11 checks on both films.
-- **Cut-sync detector.** On the 2D film `qa --sync WAV` detected 0 picture cuts on the soft
-  dark-to-dark cuts, so its sync is measured with `--cues` (3/3, delta 1.0 ms). On the 3D film the
-  cut detector matched the single cut at frame 60 (offset −1.00 ms) and `--cues` matched the 2.0 s
-  cue (delta 1.0 ms). The 2D `--sync` run is not tracked; the 3D `qa-sync.json` is.
+- **Film-level warnings.** Video QA passes with 4 frozen-span warnings on The Quiet Interval,
+  1 on Amber, at Rest (frames 89–119, the rest hold) and 20 on One Clock (23 before 4 declared
+  holds; 2708 of 3600 frames). Freeze QA calls a run of ≥ 30 frames frozen when cell-averaged MAD
+  stays ≤ 0.0005; on a quiet 1080p typographic film, small moving elements do not lift it. The
+  warnings are advisory and the gate passes, but `--strict-health` would fail. Declare true still
+  ranges in `holds[]`. Audio QA passes all 11 checks on all three films.
+- **Cut-sync detector.** On both 2D films `qa --sync WAV` detected 0 picture cuts on the soft
+  dark-to-dark cuts, so sync is measured with `--cues` (3/3 at 1.0 ms; 23/23 within ±150 ms). On
+  the 3D film the cut detector matched the single cut at frame 60 (offset −1.00 ms) and `--cues`
+  matched the 2.0 s cue (delta 1.0 ms). On soft cuts `--cues` can pair the audio with the next
+  frame (One Clock cue 20.0: frame 601, delta −32.33 ms, audio onset 20.001 s); read `audio_ms`
+  with `delta_ms`.
+- **Long form is proven on 2D only.** One Clock is 120 s, 1920×1080 @ 30 fps, 8 shutter taps:
+  3600 frames verify CLEAN in 690 ms, render in 321.9 s (~11.1 fps), master 345.6 MB at
+  `--preset print`, `qa` 79 s, audio 2.8 s. No 3D film has been made longer than 4 s.
 - **3D demo scope.** Film 2 exercises the core `Scene3D` path on the Windows D3D12/wgpu host:
   mesh builders, scalar clearcoat material, 50 mm lens, two area lights, constant environment,
   in-path camera and object blur, 2D text overlay and `CinemaGrade`. Simulation, textures, HDRIs,
   grain/`rolling_sphere`, glTF and Linux/macOS 3D hosts are not exercised. The CPU verifier audits
   the text overlay and timeline only; it does not audit the 3D plate (its budget counters read 0
   triangles), so plate quality relies on stills, crops and video QA.
-- **Master size.** `out/final.mp4` is 20.3 MB for the 2D film and 3.5 MB for the 3D film; both stay
-  out of git. The tracked previews are 720p (1.2 MB and 0.65 MB). Media kits were transcoded from
-  the masters with FFmpeg (libx264 CRF 17, AAC 160k).
+- **Master and preview size.** `out/final.mp4` is 20.3 MB (The Quiet Interval), 3.5 MB (Amber, at
+  Rest) and 345.6 MB (One Clock); masters stay out of git. Tracked previews are 720p: 1.2 MB,
+  0.65 MB and 6.1 MB. Media kits were transcoded from the masters with FFmpeg: libx264 CRF 17 and
+  AAC 160k for the short films, CRF 20 slow and AAC 128k for the 120 s film (CRF 17 gave 18.8 MB;
+  CRF 22 gave 3.6 MB).
 
 ---
 

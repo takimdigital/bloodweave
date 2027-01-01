@@ -4,8 +4,8 @@ A Bloodshot film is a Blood program. The engine builds the scene, the rig, the a
 soundtrack once, then draws each frame from the sample time. The film **is** a function
 `t_ns -> Frame`.
 
-This reference covers the 2D path used by The Quiet Interval, with code from
-`films/the-quiet-interval/main.blood`. Upstream detail: Bloodshot
+This reference covers the 2D path used by The Quiet Interval (10 s) and One Clock (120 s), with code
+from `films/the-quiet-interval/main.blood` and `films/one-clock/main.blood`. Upstream detail: Bloodshot
 `skills/bloodshot/references/first-film.md`, `graphics.md`, `direction.md`, `grade.md`.
 
 ## 1. Scene, Painter, Sample
@@ -132,7 +132,12 @@ seq.seek(g.beat_ns(16))
 ```
 
 - `Scene.cuts` declares every hard cut. The verifier uses it to exempt the cut transition from
-  motion rules; without it, every change across a cut is judged as continuous motion.
+  motion rules; without it, every change across a cut is judged as continuous motion. One Clock
+  passes all 23 cuts (`i * 5_000_000_000` for `i` in `1..24`).
+- **Long form: one `draw`, a switch on the shot.** One Clock computes `k = min(t_ns / SHOT_NS, 23)`
+  and `lt = t_ns − k × SHOT_NS`, draws the shared frame furniture, then calls a helper per shot
+  with `lt` or `u = lt / 5 s`. Keys inside loops use the index (`"vf$i"`, `"act$i"`,
+  `"gate_ring$i"`, `"mini${col}_1_bar$j"`); the verifier tracks the same node across frames.
 
 ## 5. Grade, grain and canvas
 
@@ -144,7 +149,8 @@ stage.set_cinema_grade(bloodshot.gpu.CinemaGrade.apple_dark().with_grain_frame(s
 - `.with_grain_frame(sample.frame, 0u64)` advances the grain each frame (`0u64` = non-looping film).
   A constant grain seed leaves the grain frozen; the verifier warns about it.
 - `CanvasSpec { shutter_samples: SubSamples(8u8), ..CanvasSpec.hd1080p60() }`: 60 fps HD with 8
-  shutter sub-samples. The render log reports `blur 8x/hann 180deg`.
+  shutter sub-samples. The render log reports `blur 8x/hann 180deg`. For 30 fps: `CanvasSpec { fps:
+  Fps(30), shutter_samples: SubSamples(8), ..hd1080p60() }` (One Clock).
 - For dark or saturated gradients upstream recommends `CanvasSpec { deep: true, .. }` (16-bit float
   compositing) and `--preset print`. The demo uses the default canvas with `--preset print`; its
   video QA passes.
@@ -161,6 +167,11 @@ Audit counters seen on the demo (clean run): `word_collisions 0`, `pill_crowding
 `pill_text_collisions 0`, `min_font_pt 12.0`, `max_pad_asymmetry_pt 0.0`, `peak_tris 0`,
 `peak_quads 25`, `peak_strokes 0`, `peak_shader_rects 0`. Demo step metrics: `max_shutter_step_px`
 5.08 px, `max_frame_step_px` 81.33 px (the cut jump between headline layouts, allowed by `cuts`).
+
+One Clock (clean, first run, 3600 frames): `CLEAN`, 0 findings, 0 warnings, 690 ms; `min_font_pt`
+12.0, `peak_quads` 69 (limit 4096), `peak_tris` 0, `word_collisions` 0, `max_pad_asymmetry_pt`
+133.62, `max_shutter_step_px` 4.64 px, `max_frame_step_px` 74.22 px. The verifier cost is about
+0.2 ms per frame: length does not strain the CPU verifier.
 
 Finding families in the verifier summary: `motion` (including `pop-in`, `jiggle`, oscillation),
 `pad`, `dropped`, `gpu_cap`, `missing_font`, `clip`, `clip_close`, `overflow`, `overlap`, `zero`,
@@ -186,8 +197,13 @@ rects per pass. Verify JSON reports the peaks so you can see the headroom.
    as a jiggle to the verifier and as a stutter to the eye.
 3. **Declare cuts.** `Scene.cuts` keeps legitimate jumps between shots out of the motion audit.
 4. **Advance the grain.** `.with_grain_frame(sample.frame, 0u64)`.
-5. **Hold still understandably.** The demo's static layouts make video QA report four frozen-span
-   warnings (it still passes). If a long hold is not intentional, add slow motion or shorten it.
+5. **Hold still understandably, and declare holds.** The demo's static layouts make video QA
+   report four frozen-span warnings (it still passes). On a quiet 1080p typographic film the
+   moving elements are small, so nearly every shot can count as frozen even while it moves: One
+   Clock reported 23 spans covering 3226 of 3600 frames before holds. List the truly still ranges
+   in the plan's `holds[]`, which `bloodweave qa` passes as `--hold`; One Clock's 4 holds cut the
+   warnings to 20 (2708 frames). If a hold is not intentional, move more area (a full-width layer
+   drift or a filling bar) or shorten it. `--strict-health` fails on frozen spans.
 6. **Measure at rest.** Long headlines must fit the column with margins; `seen` and `text` in the
    plan should match what the still shows.
 7. **Check contrast.** Muted text on ink must stay readable; the verifier has a `contrast` family.
@@ -222,3 +238,7 @@ impl bloodshot.Painter for Sheet {
 ```
 
 A text node that fades in from alpha 0 exists at every frame (alpha 0 at t = 0), so no pop-in.
+
+For a long-form 2D film, copy `films/one-clock/main.blood`: one `draw` with a shot index and local
+shot time, one helper per shot, a `texts(k)` table, measured widths in the rig, and `holds[]` in
+the plan.

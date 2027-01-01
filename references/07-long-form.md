@@ -1,13 +1,15 @@
 # 07 · Long form
 
-The 2D demo film is 10 seconds and the 3D demo is 4 seconds. The plan contract and the engine both scale to long films (minutes),
-but a long film needs more structure in the plan and a more careful rendering plan. This reference
-describes how to structure one and what is and is not proven in this repo.
+The short demo films are 10 seconds (2D) and 4 seconds (3D). The first long film is **One Clock**
+(`films/one-clock/`): 120.0 s, 1920×1080 @ 30 fps, 120 BPM, 240 beats, 60 bars, 4 acts, 12 scenes,
+24 shots, 23 cuts, 285 audio cues. It went through the whole ladder on this machine and is the
+measured reference for this reference page. `filmcheck` enforces the long-form rules (acts,
+scenes, coverage, read-hold, holds) with 12 VM tests.
 
-> **Status.** `filmcheck` enforces the long-form rules (acts, scenes, scene coverage, read-hold)
-> and its tests cover scene coverage failures. No long film has been produced in this repo yet, so
-> the workflow below is a plan, not a measured result. Prove it step by step: plan → filmcheck →
-> verify → stills → range renders → full render → QA.
+> **Status.** Measured on One Clock (2D, 2 minutes, Windows 10 / RTX 3070): plan PASS (2125
+> checks, 0 findings), verifier CLEAN (3600 frames, 690 ms), render 3600 frames in 321.9 s
+> (~11.1 fps), audio 2.8 s, QA 79 s, master 345.6 MB. Not measured: a 3D long film, chaptered
+> multi-part rendering, and human playback review of the full film.
 
 ## 1. When short stops
 
@@ -25,19 +27,23 @@ describes how to structure one and what is and is not proven in this repo.
 | Scene | 2–4 shots | One world, one location, one idea | `scenes[]`: `id`, `title`, `act`, `shots` `[first,last]`, `start_s`, `end_s`, `world`, `summary` |
 | Shot | 1.0–8.0 s | One image, one change, one set of display lines | `shots[]`: beats, camera, lighting, story, seen, hero_s, text |
 
-Example for a 100 s film at 120 BPM: 200 beats = 50 bars. Say 3 acts, 9 scenes, 29 shots. Each act
-covers 16–17 bars; each scene covers 2–4 shots and 5–6 bars; each shot lasts 2–4 s and cuts on a
-whole beat. `duration_s = 200 × 60 / 120 = 100.0`.
+Measured examples:
 
-CineWeave's long-form demo The Long Echo used exactly this shape (100 s, 3 acts, 9 scenes, 29 shots,
-read-hold 54/54). BloodWeave's `film.json` carries the same hierarchy so the plan stays readable at
-that size.
+- **One Clock, 120 s at 120 BPM:** 240 beats = 60 bars. 4 acts × 60 beats (30 s) = 12 scenes ×
+  20 beats (10 s) = 24 shots × 10 beats (5 s). Cuts every 5 s; scene turns every 10 s; act turns
+  at 30, 60 and 90 s. In the plan, every scene is a two-shot range `[1,2]`, `[3,4]`, … `[23,24]`.
+  `duration_s = 240 × 60 / 120 = 120.0`.
+- Smaller shape for a 100 s film: 200 beats = 50 bars, say 3 acts, 9 scenes, 29 shots.
+
+`shots` in a scene is always two numbers, `[first, last]`; a scene may span 2, 3 or 4 shots. A
+5 s shot is the easy case for the read-hold rule, but it needs 24 distinct ideas to stay alive.
 
 ## 3. Planning beats and cuts at length
 
 - Choose the tempo and total beats so `beats × 60 / bpm = duration_s` is exact. Beat 0 is at t = 0.
 - Put act and scene boundaries on bar lines. Put every cut on a whole beat; bar-line cuts are
-  easiest to remember and to sync (ticks, risers, impacts).
+  easiest to remember and to sync (ticks, risers, impacts). One Clock uses a cut every 10 beats:
+  a bar line, twice per bar.
 - `filmcheck` rules for scenes: `shots` is `[first, last]`; scene 1 starts at shot 1; each next
   scene starts one shot after the previous; the last ends at the final shot; `start_s` / `end_s`
   equal the first and last shot times; the scene sits inside its act; every shot is covered.
@@ -45,7 +51,7 @@ that size.
   `title` and `start_s < end_s`.
 - Shot length stays 1.0–8.0 s. A long hold without a cut needs a written in-shot move in `camera`.
 
-## 4. Read time at length
+## 4. Read time and holds at length
 
 The read-hold rule from reference 01 applies to every line of 22 pt or more:
 
@@ -56,76 +62,127 @@ available = shot_duration − reveal_s + 0.05
 
 Consequences for long films:
 
-- A 3.0 s shot can carry a 30-character line revealed at 0 s (available 3.05, required
-  min(0.9 + 1.25, 1.86) = 1.86). Two long lines in one shot need either a longer shot or staggered
-  reveals that still leave each line its hold.
+- In a 5 s shot the cap is 3.1 s and a 40-character line needs `0.9 + 40/24 = 2.57 s`. With
+  `reveal_s = 0`, `available` is 5.05 s, so every One Clock line passes easily. A 2–3 s shot
+  forces staggered reveals and short lines.
 - Keep one big display line per shot in dense passages; move supporting lines to 12–20 pt labels
   (the read-hold rule starts at 22 pt).
 - `reveal_s` buys nothing for the hold if the line is still on screen: the formula subtracts it.
-  Reveal late only when the text leaves early or the shot is long.
+  Reveal late only when the text leaves early or the shot is long. One Clock reveals all text at
+  0 and moves the diagram instead.
+
+**Holds (`holds[]`).** Video QA calls a run of ≥ 30 frames frozen when its cell-averaged MAD stays
+≤ 0.0005, and passes with warnings. On a quiet 1080p typographic film, a moving dot, playhead or
+22 px tile covers too little of the frame to lift MAD over that floor: One Clock first reported
+23 frozen spans covering 3226 of 3600 frames, one per shot, while passing. Declare the ranges that
+are truly still:
+
+```json
+"holds": [
+  { "from_s": 25.0, "to_s": 30.0, "note": "shot 6 is a still panel" },
+  { "from_s": 87.6, "to_s": 90.0, "note": "shot 18 holds after the fill lands" }
+]
+```
+
+`filmcheck` checks `holds.range` (`to_s > from_s`, inside `[0, duration_s]`) and `holds.order`
+(ascending, no overlap), prints the ranges with `--holds`, and `./tools/bloodweave qa` passes each
+as `--hold FROM..TO` to the engine's picture QA. One Clock declared 4 holds (two still shots, the
+last 2.4 s of shot 18, the last 4.4 s of the end card): warnings dropped 23 → 20, frozen frames
+3226 → 2708, `passed` stayed true. The other 20 spans were in moving shots; they stay as advisory
+warnings. Do not declare moving shots as holds to silence the metric.
 
 ## 5. Film structure at length
 
-- **One world per scene.** Give each scene a build function (or one `build_scene` with a match on
-  scene id) and a shared rig of measured text widths. Reuse `TEXTS` constants rather than
-  repeating literals between film and plan.
-- **Keep the rig small.** Measure text once per distinct line; store widths by key or compute
-  alignment offsets in the rig.
-- **Cuts list.** `Scene.cuts` must list every hard cut of the whole film, in order. The verifier
-  uses it to reset the motion window.
-- **Timeline.** `Seq` names beats and seeks; add one `seq.beat(...)` per shot or act boundary so
-  layout tools and `--dump-layout` show where you are.
-- **Chapter the code.** Use `if t_ns < g.beat_ns(32) { ... } else if ...` blocks at act boundaries, or
-  separate draw helpers per scene. The demo switches at beat 12 exactly this way.
+- **One `draw`, one shot switch.** One Clock keeps the whole film in one `Painter.draw`: corners
+  and headline helpers draw the frame furniture, then `k = min(t_ns / SHOT_NS, 23)` selects a
+  per-shot helper and passes `lt = t_ns − k × SHOT_NS` and `u = lt / 5 s`. Every helper takes `lt`
+  or `u`, so each shot is still a pure function of time.
+- **A small rig.** Measure text once in `build_scene` (title, subline, kicker, footer, counts,
+  labels); the rig holds `f32` widths. One Clock's widest measured text (end-card title) defines
+  the centred title.
+- **Keyed loops.** Repeating elements take keys built from the loop index: `"vf$i"`, `"act$i"`,
+  `"gate_ring$i"`, `"mini${col}_1_bar$j"`. The verifier then sees the same node across frames,
+  and peak use stays at 69 quads.
+- **Cuts list.** `Scene.cuts` lists every hard cut of the whole film, in order. One Clock pushes
+  `i * 5_000_000_000` for `i` in `1..24` (23 values). The verifier uses them to reset the motion
+  window.
+- **Timeline.** `Seq` names the 12 scenes at 0, 10, … 110 s and seeks to `DURATION_NS`; cuts are
+  separate.
+- **Channel the code.** Use one small helper per shot (or per scene) and a dispatcher; the
+  headlines come from a `texts(k)` table, so the text the plan lists and the text the film draws
+  are edited together. At 24 shots the film source is about 800 lines.
 
 ## 6. Sound at length
 
-- **Sections over a constant grid.** Let the beat grid run the whole film; change orchestration
-  per act: ticks only in act 1, add impacts and risers in act 2, open to the full pulse in act 3.
-  Plan the cue list with `accent: true` at act turns.
-- **Density.** Keep risers and impacts for real turns; one cue per cut plus ticks is enough. The
-  demo's levels (−22 dB plain ticks, −14 dB bar ticks, risers −30..−26, impacts −21..−15 before
-  mastering) are a tested starting balance for a −19 LUFS target.
-- **Master once** for the whole film; run audio QA once on the full WAV. Long silences or quiet
-  edges at the head and tail still apply (first and last 20 ms quiet).
-- **Cue sync** at length: `qa --video … --audio … --cues "t1,t2,…"` accepts a list of cue times or
-  `name:sec` entries (`references/sound.md`). Pick the major cuts (act and scene turns) and check
-  them all; the window is ±150 ms.
+- **Sections over a constant grid.** Let the beat grid run the whole film; change accent level per
+  boundary. One Clock uses `audio.sfx.Track` with 285 cues: 239 ticks (one per beat, beats 1..239),
+  23 risers and 23 impacts (one pair per cut).
+- **Measured balance** (One Clock, 120 BPM, pre-master levels): plain ticks 440 Hz at −25 dB, bar
+  ticks 660 Hz at −19 dB, cut ticks 880 Hz at −15 dB (−14 dB at scene cuts every 20 beats, −12 dB
+  at act turns on beats 60, 120 and 180); risers into cuts with lead 0.35 / 0.50 / 0.80 s at
+  −30 / −28 / −25 dB; impacts on cuts with pitch 0.72 / 0.82 / 1.00 at −22 / −19 / −15 dB;
+  pan `−0.45 + 0.9 × beat/240`; `master_clean(-19.0, -2.0)` once. Full WAV: −19.09 LUFS,
+  −2.10 dBTP, 11/11 audio QA checks; synthesis 2.8 s.
+- **Quiet edges.** First cue on beat 1 (0.5 s), last on beat 239 (119.5 s); edges −90.55 and
+  −89.96 dBFS. No cue in the first or last 20 ms.
+- **Cue sync** at length: `--cues` accepts the whole comma list. One Clock passes 23 cut times from
+  `filmcheck --cuts`: 23/23 matched within ±150 ms. 22 cues report delta 1.0 ms. Cue 20.0 reports
+  frame 601 (20.033 s) and delta −32.33 ms because QA pairs the onset with the frame of the
+  strongest luma step in ±150 ms, and that cut's step is soft; the audio onset is 20.001 s.
+  Check `audio_ms` before you change a mix. The `--sync` cut detector found **0** of the 23 cuts:
+  these ink-to-ink cuts are far below its luma-step floor. Report it as `cuts: 0`, not as proof.
 - For music and voice, the upstream `Score` and `MixGraph` tools exist (reference 05, §6). Not used
   in this repo yet.
 
 ## 7. Rendering and reviewing in ranges
 
-- Render short ranges while developing: `bloodweave render <slug> out/watch.mp4 --from f120 --to f180`
-  (end exclusive). A 60-frame range on the demo took 4.6 s.
-- Review stills at every `hero_s` per shot and at each scene's first and last frame:
-  `bloodweave stills <slug> f108,f258,...`.
+- Render short ranges while developing: `bloodweave render <slug> out/watch.mp4 --from f600 --to f690`
+  (end exclusive). Measured on One Clock: 90 frames in 8.3 s (~10.8 fps); a 30-frame range in 3.6 s.
+- Review stills at every `hero_s` per shot: 24 hero frames at 960×540 were enough for a contact
+  sheet, then 8 full-size previews to check detail. One Clock's hero frames are listed in its
+  `film.json`.
 - Render the full master once, with `--preset print`, from a state that passed `verify`.
-- The full render is linear in frames: on the demo machine 600 frames at 1080p60 took 51.3 s
-  (~11.6 fps). A 100 s film at 60 fps is 6,000 frames; estimate from a measured range, not from
-  hope. Render chapter ranges separately if a long render is risky, then join the encoded parts
-  (upstream `scripts/bloodshot movie join`) or render the full film in one run.
-- Watch memory and disk: `target/` and `out/` grow; keep masters out of git.
+- Cost: 3600 frames at 1920×1080 @ 30 fps with 8 shutter taps took **321.9 s** (5 min 22 s,
+  ~11.1 fps) on the RTX 3070; dedup 0/3600; the master is 345,645,905 bytes (23.0 Mb/s). The
+  render is linear in frames: 600 frames at 1080p60 on the demo took 51.3 s (~11.6 fps). Estimate
+  from a range on your own machine.
+- Determinism: two renders of frames 600–629 decoded to the same frame MD5
+  (`b07d3cbe…`) and the same file size (2,909,475 bytes). A re-render of a range is safe.
+- Render chapter ranges separately only if a long render is risky, then join with the upstream
+  `scripts/bloodshot movie join`. One Clock was rendered in one run; joined chapters are not yet
+  measured here.
+- Disk: the 2-minute master is 346 MB; `out/` and the engine `target/` grow. Keep masters out of
+  git.
 
 ## 8. Delivery at length
 
-- `TREATMENT.md` gets one section per act and a shot table for the whole film.
-- Media kit: poster, one contact sheet per act (6–9 frames each), a scene map table (act / scene /
-  shots / time / beats / job), the full QA JSON, and the 720p preview.
-- `README.md` results table lists the film's total shots, scenes, acts, read-hold checks passed
-  and the QA numbers actually measured.
-- Keep the master out of git; the 720p preview (1–10 MB) and stills are enough for the repo.
+- `TREATMENT.md`: header table, logline, idea, look, scene map and shot table for the whole film,
+  motion rules, sound plan, measured results, what QA taught, rebuild commands, what was not
+  checked. See [`films/one-clock/TREATMENT.md`](../films/one-clock/TREATMENT.md).
+- Media kit in `docs/media/one-clock/`: `poster.jpg` (end card, 1920×1080), `contact-sheet.jpg`
+  (24 hero frames from the master, 4×6 at 480×270), 12 stills at 1920×1080, `preview-720p.mp4`,
+  and `verify.json`, `qa-video.json`, `qa-audio.json`, `qa-sync.json`, `qa-cues.json`.
+- Preview bitrate: FFmpeg scale 1280×720 Lanczos, libx264 preset slow. CRF 17 gave 18.8 MB for
+  120 s (template CRF for 4–10 s clips); **CRF 20, AAC 128k gave 6.1 MB**, CRF 22 gave 3.6 MB.
+  Stay under ~10 MB; lower the bitrate, not the resolution.
+- `README.md` results table lists shots, scenes, acts, checks and the QA numbers actually
+  measured. Keep the master out of git.
 
 ## 9. What is proven, what is not
 
 | Part | Status |
 |---|---|
-| `film.json` acts / scenes / shot coverage / read-hold rules | Implemented in `filmcheck`; missing scene coverage is covered by a VM test; the 10 s demo exercises 2 acts, 2 scenes, 4 shots |
-| Scene / act checks on a long plan | Not yet exercised on a real long plan in this repo — run `bloodweave check` early |
-| Rendering in ranges | Exercised: 60-frame and 10-frame ranges on the demo |
-| Full 600-frame render and QA | Measured on the 10 s demo |
-| Multi-minute film render, memory and disk | Not measured; estimate from range renders |
+| `film.json` acts / scenes / shot coverage / read-hold rules | Implemented in `filmcheck`; exercised by One Clock (4 acts, 12 scenes, 24 shots, 2125 checks, 0 findings) and 12 VM tests |
+| Scene / act checks on a long plan | Measured: One Clock passed on first run |
+| Intentional holds (`holds[]`, `--holds`, `--hold`) | Implemented in `filmcheck` (3 new VM tests) and `bloodweave qa`; measured on One Clock: 23 → 20 freeze warnings |
+| Verifier at length | Measured: 3600 frames, CLEAN, 0 findings, 0 warnings, 690 ms |
+| Rendering in ranges | Measured on 2D long film: 90 frames in 8.3 s; 30 frames in 3.6 s; decoded frames deterministic |
+| Full 3600-frame render, audio and QA | Measured on One Clock: 321.9 s render, 2.8 s audio, 79 s QA, 346 MB master |
+| Cue sync at length | Measured: 23/23 cues within ±150 ms; cut detector sees 0 cuts on these 2D typographic cuts |
+| Frozen-span warnings on quiet 2D type | Measured: 23 warnings (3226 / 3600 frames) before holds, 20 (2708) after; advisory, `--strict-health` would fail |
+| Multi-minute 3D film, memory and disk in one run | Not measured; 3D is verified only on the 4 s film |
+| Chaptered render + `movie join` | Not measured on a long film |
 | Music `Score`, `MixGraph`, voice-over, loops | Upstream tools; not used in this repo yet |
 
 Treat the long film as a sequence of proven short steps: a plan that passes `filmcheck`, every
-range verified CLEAN, stills approved, then one master and one QA run.
+frame verified CLEAN, stills approved, then one master and one QA run.

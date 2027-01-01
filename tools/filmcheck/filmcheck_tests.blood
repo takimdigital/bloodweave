@@ -8,6 +8,7 @@ priv fn plan(
     big_reveal: str,
     lufs: str,
     scenes: str,
+    holds: str,
 ) -> str {
     """
 {
@@ -17,6 +18,7 @@ priv fn plan(
   "canvas": { "width_px": 1920, "height_px": 1080, "fps": 60, "duration_s": 4.0 },
   "tempo": { "bpm": 120, "beats_per_bar": 4, "beats": 8 },
   $scenes
+  $holds
   "shots": [
     {
       "id": 1, "title": "One", "start_s": 0.0, "end_s": $cut_s, "start_beat": 0, "end_beat": 4,
@@ -40,7 +42,7 @@ priv fn plan(
 }
 
 priv fn good() -> str {
-    plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "0.0", "-19.0", "")
+    plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "0.0", "-19.0", "", "")
 }
 
 priv fn has_rule(rep: Report, rule: str) -> bool {
@@ -65,36 +67,36 @@ test "a clean two-shot plan passes every check" {
 }
 
 test "text held too briefly is a text.hold finding" {
-    let rep = validate(plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "1.8", "-19.0", ""))
+    let rep = validate(plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "1.8", "-19.0", "", ""))
     assert !passed(rep)
     assert has_rule(rep, "text.hold")
 }
 
 test "a cue at t=0 is an audio.edge finding" {
-    let rep = validate(plan("2.0", "4", "{\"t_s\": 0.0, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "0.0", "-19.0", ""))
+    let rep = validate(plan("2.0", "4", "{\"t_s\": 0.0, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "0.0", "-19.0", "", ""))
     assert !passed(rep)
     assert has_rule(rep, "audio.edge")
 }
 
 test "a cut without a nearby cue is an audio.cue finding" {
-    let rep = validate(plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.3, \"kind\": \"tick\"}", "0.0", "-19.0", ""))
+    let rep = validate(plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.3, \"kind\": \"tick\"}", "0.0", "-19.0", "", ""))
     assert !passed(rep)
     assert has_rule(rep, "audio.cue")
 }
 
 test "a loudness target outside the range fails" {
-    let rep = validate(plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "0.0", "-30.0", ""))
+    let rep = validate(plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "0.0", "-30.0", "", ""))
     assert has_rule(rep, "audio.loudness")
 }
 
 test "a cut that is not a whole beat fails" {
-    let rep = validate(plan("2.25", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.25, \"kind\": \"tick\"}", "0.0", "-19.0", ""))
+    let rep = validate(plan("2.25", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.25, \"kind\": \"tick\"}", "0.0", "-19.0", "", ""))
     assert has_rule(rep, "shots.beats")
 }
 
 test "scenes that do not cover every shot fail" {
     let sc = "\"scenes\": [{ \"id\": \"a\", \"title\": \"A\", \"act\": \"act-1\", \"shots\": [1, 1], \"start_s\": 0.0, \"end_s\": 2.0, \"world\": \"w\", \"summary\": \"s\" }],"
-    let rep = validate(plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "0.0", "-19.0", sc))
+    let rep = validate(plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "0.0", "-19.0", sc, ""))
     assert has_rule(rep, "scenes.cover")
 }
 
@@ -108,4 +110,30 @@ test "bad JSON becomes one json finding and never crashes" {
 test "cut times list every cut for cue QA" {
     assert cut_times(good()) == "2.0"
     assert cut_times("not json") == ""
+}
+
+test "intentional holds pass and list their ranges for QA" {
+    let h = "\"holds\": [{ \"from_s\": 1.5, \"to_s\": 3.0, \"note\": \"still card\" }, { \"from_s\": 3.2, \"to_s\": 3.8 }],"
+    let text = plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "0.0", "-19.0", "", h)
+    let rep = validate(text)
+    assert passed(rep)
+    assert hold_ranges(text) == "1.5..3.0,3.2..3.8"
+    assert hold_ranges(good()) == ""
+    assert hold_ranges("not json") == ""
+}
+
+test "a hold that is reversed or outside the film fails" {
+    let rev = "\"holds\": [{ \"from_s\": 3.0, \"to_s\": 2.0 }],"
+    let out = "\"holds\": [{ \"from_s\": 1.0, \"to_s\": 5.0 }],"
+    let a = validate(plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "0.0", "-19.0", "", rev))
+    let b = validate(plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "0.0", "-19.0", "", out))
+    assert has_rule(a, "holds.range")
+    assert has_rule(b, "holds.range")
+}
+
+test "holds that overlap or run out of order fail" {
+    let h = "\"holds\": [{ \"from_s\": 2.0, \"to_s\": 3.0 }, { \"from_s\": 2.5, \"to_s\": 3.5 }],"
+    let rep = validate(plan("2.0", "4", "{\"t_s\": 0.5, \"kind\": \"tick\"}", "{\"t_s\": 2.0, \"kind\": \"tick\"}", "0.0", "-19.0", "", h))
+    assert !passed(rep)
+    assert has_rule(rep, "holds.order")
 }

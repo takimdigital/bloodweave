@@ -7,6 +7,7 @@
 #   render <slug> [out] [flags]  render the master mp4 (default out: films/<slug>/out/final.mp4)
 #   audio  <slug> [wav]      export the mastered WAV (default: films/<slug>/out/audio.wav)
 #   qa     <slug>            run video, audio, sync and cue QA, JSON into films/<slug>/out/
+#                            (cut times and intentional holds come from film.json via filmcheck)
 #   beats  <slug> [dir]      render beat and midpoint stills (default: films/<slug>/out/beats)
 #   stills <slug> [frames] [flags]  render chosen frames, e.g. f108 or f108,f258
 #   raw    <slug> [flags]    run the built film binary directly (all its normal flags)
@@ -137,7 +138,7 @@ cmd_qa() {
   local slug="${1:-}"
   [ -n "$slug" ] || die "usage: bloodweave qa <slug>"
   need_engine
-  local dir out mp4 wav blood cues rc=0
+  local dir out mp4 wav blood cues holds vwarn rc=0
   dir="$(film_dir "$slug")"
   out="$dir/out"
   mp4="$out/final.mp4"
@@ -145,23 +146,36 @@ cmd_qa() {
   mkdir -p "$out" || die "cannot create output folder"
   [ -f "$mp4" ] || die "no master at $mp4; run: bloodweave render $slug"
   [ -f "$wav" ] || die "no WAV at $wav; run: bloodweave audio $slug"
-  "$ENGINE/scripts/bloodshot" qa --video "$mp4" --json > "$out/qa-video.json" 2> "$out/qa-video.err" || rc=1
-  "$ENGINE/scripts/bloodshot" qa --audio "$wav" --json > "$out/qa-audio.json" 2> "$out/qa-audio.err" || rc=1
-  "$ENGINE/scripts/bloodshot" qa --video "$mp4" --sync "$wav" --json > "$out/qa-sync.json" 2> "$out/qa-sync.err" || rc=1
-  say "video: $(grep -o '"passed":[a-z]*' "$out/qa-video.json" | head -1) -> $out/qa-video.json"
-  say "audio: $(grep -o '"passed":[a-z]*' "$out/qa-audio.json" | head -1) -> $out/qa-audio.json"
-  say "sync:  $(grep -o '"passed":[a-z]*' "$out/qa-sync.json" | head -1) -> $out/qa-sync.json"
-  # Cue sync: the cut times come from the plan through `filmcheck --cuts`.
+  # Cut times and intentional holds come from the plan through `filmcheck`.
   cues=""
+  holds=""
   if [ -f "$dir/film.json" ]; then
     blood="$(blood_bin)"
     if [ -n "$blood" ]; then
       ( cd "$ROOT/tools/filmcheck" && "$blood" build >/dev/null 2>&1 )
       cues="$( cd "$ROOT/tools/filmcheck" && "./filmcheck$EXE" --cuts "$dir/film.json" 2>/dev/null | tr -d '\r\n' )"
+      holds="$( cd "$ROOT/tools/filmcheck" && "./filmcheck$EXE" --holds "$dir/film.json" 2>/dev/null | tr -d '\r\n' )"
     fi
   fi
+  # Plan holds are exempted from picture freeze QA (one --hold flag per range).
+  local hold_args=() h old_ifs
+  if [ -n "$holds" ]; then
+    old_ifs="$IFS"
+    IFS=','
+    for h in $holds; do hold_args+=(--hold "$h"); done
+    IFS="$old_ifs"
+  fi
+  "$ENGINE/scripts/bloodshot" qa --video "$mp4" ${hold_args[@]+"${hold_args[@]}"} --json > "$out/qa-video.json" 2> "$out/qa-video.err" || rc=1
+  "$ENGINE/scripts/bloodshot" qa --audio "$wav" --json > "$out/qa-audio.json" 2> "$out/qa-audio.err" || rc=1
+  "$ENGINE/scripts/bloodshot" qa --video "$mp4" --sync "$wav" ${hold_args[@]+"${hold_args[@]}"} --json > "$out/qa-sync.json" 2> "$out/qa-sync.err" || rc=1
+  vwarn="$(grep -o '"warning_count":[0-9]*' "$out/qa-video.json" | head -1 | cut -d: -f2)"
+  say "video: $(grep -o '"passed":[a-z]*' "$out/qa-video.json" | head -1)${vwarn:+ warnings=$vwarn} -> $out/qa-video.json"
+  [ -z "$holds" ] || say "holds: $holds -> passed as --hold to picture QA"
+  say "audio: $(grep -o '"passed":[a-z]*' "$out/qa-audio.json" | head -1) -> $out/qa-audio.json"
+  say "sync:  $(grep -o '"passed":[a-z]*' "$out/qa-sync.json" | head -1) -> $out/qa-sync.json"
+  # Cue sync: the cut times come from `filmcheck --cuts`.
   if [ -n "$cues" ]; then
-    "$ENGINE/scripts/bloodshot" qa --video "$mp4" --audio "$wav" --cues "$cues" --json > "$out/qa-cues.json" 2> "$out/qa-cues.err" || rc=1
+    "$ENGINE/scripts/bloodshot" qa --video "$mp4" --audio "$wav" --cues "$cues" ${hold_args[@]+"${hold_args[@]}"} --json > "$out/qa-cues.json" 2> "$out/qa-cues.err" || rc=1
     say "cues:  $(grep -o '"passed":[a-z]*' "$out/qa-cues.json" | head -1) (cues $cues) -> $out/qa-cues.json"
   else
     say "cues:  skipped (filmcheck not built or plan has no cut)"

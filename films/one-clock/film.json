@@ -1,0 +1,2739 @@
+{
+  "slug": "one-clock",
+  "title": "One Clock",
+  "logline": "A film is written as a plan, then as a picture and a score; sixty bars of one clock carry it from a beat sheet to a finished frame.",
+  "canvas": {
+    "width_px": 1920,
+    "height_px": 1080,
+    "fps": 30,
+    "duration_s": 120.0
+  },
+  "tempo": {
+    "bpm": 120,
+    "beats_per_bar": 4,
+    "beats": 240
+  },
+  "palette": {
+    "ink": "#0E1418",
+    "paper": "#F2E9D8",
+    "amber": "#FFB454",
+    "cyan": "#5AD1E6",
+    "meaning": "amber is the beat, cyan is the interval between beats, paper is the voice."
+  },
+  "acts": [
+    {
+      "id": "act-1",
+      "title": "The Plan",
+      "start_s": 0.0,
+      "end_s": 30.0,
+      "job": "Name the grid, the shots, the beats and the cuts before any picture exists."
+    },
+    {
+      "id": "act-2",
+      "title": "The Picture",
+      "start_s": 30.0,
+      "end_s": 60.0,
+      "job": "Show one clock drawing every frame, with type measured and stills checked before the render."
+    },
+    {
+      "id": "act-3",
+      "title": "The Sound",
+      "start_s": 60.0,
+      "end_s": 90.0,
+      "job": "Give every cut a cue, keep the file edges quiet, and set the master once."
+    },
+    {
+      "id": "act-4",
+      "title": "The Gates",
+      "start_s": 90.0,
+      "end_s": 120.0,
+      "job": "Check every frame, pass every gate, render the master and name the film."
+    }
+  ],
+  "scenes": [
+    {
+      "id": "the-grid",
+      "title": "The Grid",
+      "act": "act-1",
+      "shots": [
+        1,
+        2
+      ],
+      "start_s": 0.0,
+      "end_s": 10.0,
+      "world": "A dark measuring field with one 60-bar rule and one 60-dot dial",
+      "summary": "The film names itself and its clock; the rule sweeps and the dial turns through sixty bars."
+    },
+    {
+      "id": "the-plan",
+      "title": "The Plan",
+      "act": "act-1",
+      "shots": [
+        3,
+        4
+      ],
+      "start_s": 10.0,
+      "end_s": 20.0,
+      "world": "A slate grid of 24 tiles and a ten-beat ruler with a cyan cut line",
+      "summary": "The plan fills in: 24 shots, whole-beat cuts, a cut line that arrives on the beat."
+    },
+    {
+      "id": "the-shape",
+      "title": "The Shape",
+      "act": "act-1",
+      "shots": [
+        5,
+        6
+      ],
+      "start_s": 20.0,
+      "end_s": 30.0,
+      "world": "Four act bars and a filmcheck panel",
+      "summary": "Four 30 s acts light in turn; the plan check reports 24 shots, 12 scenes, 4 acts and 23 cuts."
+    },
+    {
+      "id": "the-clock",
+      "title": "The Clock",
+      "act": "act-2",
+      "shots": [
+        7,
+        8
+      ],
+      "start_s": 30.0,
+      "end_s": 40.0,
+      "world": "A frame strip under t_ns -> Frame and three rings of dots",
+      "summary": "One clock draws the frame strip; three bodies orbit at constant speeds from the same time value."
+    },
+    {
+      "id": "the-frame",
+      "title": "The Frame",
+      "act": "act-2",
+      "shots": [
+        9,
+        10
+      ],
+      "start_s": 40.0,
+      "end_s": 50.0,
+      "world": "A 16:9 frame with cyan corner marks and a type specimen",
+      "summary": "The 1920 x 1080 canvas and 30 fps rate are shown; type is measured once against the 96 pt margins and the 768 pt column."
+    },
+    {
+      "id": "the-look",
+      "title": "The Look",
+      "act": "act-2",
+      "shots": [
+        11,
+        12
+      ],
+      "start_s": 50.0,
+      "end_s": 60.0,
+      "world": "Three still cards and two storyboard panels around a cyan cut line",
+      "summary": "Stills are approved in turn; a hard cut is shown as two frames and a cut line declared in code."
+    },
+    {
+      "id": "the-score",
+      "title": "The Score",
+      "act": "act-3",
+      "shots": [
+        13,
+        14
+      ],
+      "start_s": 60.0,
+      "end_s": 70.0,
+      "world": "A 56-bar waveform and ten beat cells",
+      "summary": "Every cut gets a cue; one beat cell lights on each beat as the click carries the score."
+    },
+    {
+      "id": "the-silence",
+      "title": "The Silence",
+      "act": "act-3",
+      "shots": [
+        15,
+        16
+      ],
+      "start_s": 70.0,
+      "end_s": 80.0,
+      "world": "Two edge cards around a 120 s rule and 24 rising bars",
+      "summary": "The first and last 20 ms stay quiet; a riser climbs into the cut with the impact waiting."
+    },
+    {
+      "id": "the-master",
+      "title": "The Master",
+      "act": "act-3",
+      "shots": [
+        17,
+        18
+      ],
+      "start_s": 80.0,
+      "end_s": 90.0,
+      "world": "Four faders and a loudness meter",
+      "summary": "The master is set once; the meter fills to the -19 LUFS marker under a true-peak ceiling."
+    },
+    {
+      "id": "the-check",
+      "title": "The Check",
+      "act": "act-4",
+      "shots": [
+        19,
+        20
+      ],
+      "start_s": 90.0,
+      "end_s": 100.0,
+      "world": "Thirty frame tiles and four gate rings",
+      "summary": "The verifier reads every frame and reports CLEAN; video, audio, sync and cue gates close in turn."
+    },
+    {
+      "id": "the-render",
+      "title": "The Render",
+      "act": "act-4",
+      "shots": [
+        21,
+        22
+      ],
+      "start_s": 100.0,
+      "end_s": 110.0,
+      "world": "A 24-segment render bar and two identical columns of plates",
+      "summary": "3600 frames fill the bar; two identical runs move in step."
+    },
+    {
+      "id": "the-rest",
+      "title": "The Rest",
+      "act": "act-4",
+      "shots": [
+        23,
+        24
+      ],
+      "start_s": 110.0,
+      "end_s": 120.0,
+      "world": "Six gate rows and a centred title card",
+      "summary": "Every gate lights; the rule opens on the title card and the film rests."
+    }
+  ],
+  "holds": [
+    {
+      "from_s": 25.0,
+      "to_s": 30.0,
+      "note": "shot 6 Plan Pass is a still panel"
+    },
+    {
+      "from_s": 45.0,
+      "to_s": 50.0,
+      "note": "shot 10 Measure Once is a still specimen"
+    },
+    {
+      "from_s": 87.6,
+      "to_s": 90.0,
+      "note": "shot 18 holds after the meter fill lands at 2.6 s"
+    },
+    {
+      "from_s": 115.6,
+      "to_s": 120.0,
+      "note": "end card holds after the rule opens in 0.6 s"
+    }
+  ],
+  "shots": [
+    {
+      "id": 1,
+      "title": "One Clock",
+      "start_s": 0.0,
+      "end_s": 5.0,
+      "start_beat": 0,
+      "end_beat": 10,
+      "camera": "flat 2D stage, 960 x 540 pt; an amber pulse sweeps the 60-bar rule left to right at one constant speed",
+      "lighting": "ink field, paper type, amber pulse, cyan interval bar; bar ticks warm from dim to paper as the pulse passes",
+      "story": "Name the film and the one clock behind it: a plan before a picture.",
+      "seen": "A 60-bar rule spans the frame; an amber pulse rides it while bar ticks light in turn. The type reads ONE CLOCK / a film is a plan before it is a picture.",
+      "hero_s": 2.6,
+      "text": [
+        {
+          "text": "01 / THE PLAN",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "a film is a plan before it is a picture.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "01 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "The Grid",
+      "start_s": 5.0,
+      "end_s": 10.0,
+      "start_beat": 10,
+      "end_beat": 20,
+      "camera": "flat 2D stage; the amber hand makes one full turn around a 60-dot dial at constant angular speed",
+      "lighting": "ink field, paper dial dots, amber hand with halo, four cyan quarter marks",
+      "story": "Show the grid: sixty bars, four beats each, one clock for the whole film.",
+      "seen": "A dial of 60 dots fills the right side; the amber hand lights each dot as it passes. The type reads 60 BARS / four beats to a bar. one clock.",
+      "hero_s": 7.6,
+      "text": [
+        {
+          "text": "02 / THE GRID",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "60 BARS",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "four beats to a bar. one clock.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "02 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "The Plan",
+      "start_s": 10.0,
+      "end_s": 15.0,
+      "start_beat": 20,
+      "end_beat": 30,
+      "camera": "flat 2D stage; a grid of 24 tiles lights one tile at a time, left to right, top row then bottom row",
+      "lighting": "ink field, 24 panel tiles warming from slate to amber",
+      "story": "Name the shape of the film before code: 24 shots, each one timed and placed.",
+      "seen": "Two rows of twelve rounded tiles fill in order; by the end all 24 are amber. The type reads 24 SHOTS / each one named, timed and placed before code.",
+      "hero_s": 12.5,
+      "text": [
+        {
+          "text": "03 / THE PLAN",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "24 SHOTS",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "each one named, timed and placed before code.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "03 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "The Cut",
+      "start_s": 15.0,
+      "end_s": 20.0,
+      "start_beat": 30,
+      "end_beat": 40,
+      "camera": "flat 2D stage; a playhead crosses ten beats in five seconds at exactly two beats per second",
+      "lighting": "ink field, paper beat ticks, amber playhead, a cyan cut line at the far end",
+      "story": "Make the cut rule visible: every cut lands on a whole beat.",
+      "seen": "A ten-beat ruler fills as an amber playhead crosses it, beat ticks lighting as it passes, and the playhead meets a tall cyan cut line on the last frame. The type reads WHOLE BEATS / every cut lands on the beat grid, not near it.",
+      "hero_s": 17.5,
+      "text": [
+        {
+          "text": "04 / THE CUT",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "WHOLE BEATS",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "every cut lands on the beat grid, not near it.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "04 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Four Acts",
+      "start_s": 20.0,
+      "end_s": 25.0,
+      "start_beat": 40,
+      "end_beat": 50,
+      "camera": "flat 2D stage; four horizontal act bars light in turn, 1.15 s apart",
+      "lighting": "ink field, slate bars; act bars warm to amber, cyan, paper and amber with paper labels",
+      "story": "Show the long-form shape: four acts of thirty seconds each.",
+      "seen": "Four labelled bars fill the right side: I THE PLAN, II THE PICTURE, III THE SOUND, IV THE GATES; each bar lights in turn. The type reads FOUR ACTS / plan, picture, sound, gates. thirty seconds each.",
+      "hero_s": 22.5,
+      "text": [
+        {
+          "text": "05 / THE SHAPE",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "FOUR ACTS",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "plan, picture, sound, gates. thirty seconds each.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "I  THE PLAN",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "II  THE PICTURE",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "III  THE SOUND",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "IV  THE GATES",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "05 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Plan Pass",
+      "start_s": 25.0,
+      "end_s": 30.0,
+      "start_beat": 50,
+      "end_beat": 60,
+      "camera": "flat 2D stage, static panel",
+      "lighting": "ink field, dark panel with a cyan border, cyan and paper mono type",
+      "story": "Mark the first gate: the plan passes filmcheck before any frame is drawn.",
+      "seen": "A wide rounded panel reads PASS filmcheck above the counts 24 SHOTS, 12 SCENES, 4 ACTS and 23 CUTS, each with a cyan dot. The type reads PLAN PASS / every rule holds before a frame is drawn.",
+      "hero_s": 27.5,
+      "text": [
+        {
+          "text": "06 / THE PLAN",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "PLAN PASS",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "every rule holds before a frame is drawn.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "PASS filmcheck",
+          "size_pt": 30,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "24 SHOTS",
+          "size_pt": 14,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "12 SCENES",
+          "size_pt": 14,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "4 ACTS",
+          "size_pt": 14,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "23 CUTS",
+          "size_pt": 14,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "06 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "The Clock",
+      "start_s": 30.0,
+      "end_s": 35.0,
+      "start_beat": 60,
+      "end_beat": 70,
+      "camera": "flat 2D stage; a playhead crosses a strip of 24 frame tiles at one constant speed",
+      "lighting": "ink field, slate frame tiles turning cyan as the playhead passes; amber playhead",
+      "story": "State the one law of the picture: a film is a pure function from time to frame.",
+      "seen": "The mono line t_ns -> Frame sits above a 24-tile frame strip that fills cyan under an amber playhead. The type reads ONE CLOCK / a film is a pure function from time to frame.",
+      "hero_s": 32.6,
+      "text": [
+        {
+          "text": "07 / THE PICTURE",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "a film is a pure function from time to frame.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "t_ns -> Frame",
+          "size_pt": 26,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "07 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Drawn From Time",
+      "start_s": 35.0,
+      "end_s": 40.0,
+      "start_beat": 70,
+      "end_beat": 80,
+      "camera": "flat 2D stage; three bodies orbit a shared centre at constant angular speeds (one turn, 0.55 turn and 0.35 turn per shot)",
+      "lighting": "ink field, dim ring dots, amber, cyan and paper orbit bodies with soft halos",
+      "story": "Show three different motions drawn from the same time value, with no wall clock.",
+      "seen": "Three rings of dots hold three orbiting bodies: amber on the inner ring, cyan on the middle ring, paper on the outer ring. The type reads DRAWN FROM TIME / no wall clock. the same frame every run.",
+      "hero_s": 37.8,
+      "text": [
+        {
+          "text": "08 / THE FRAME",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "DRAWN FROM TIME",
+          "size_pt": 64.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "no wall clock. the same frame every run.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "08 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "The Frame",
+      "start_s": 40.0,
+      "end_s": 45.0,
+      "start_beat": 80,
+      "end_beat": 90,
+      "camera": "flat 2D stage; a mini pulse crosses a rule inside a 16:9 frame outline",
+      "lighting": "ink field, dark frame with cyan corner marks, dim thirds and an amber mini pulse",
+      "story": "Name the canvas and the frame rate the picture is drawn on.",
+      "seen": "A 16:9 frame with cyan corner marks, thirds, a rule and an amber pulse sits right of the type 1920 x 1080 / thirty frames a second on one canvas.",
+      "hero_s": 42.5,
+      "text": [
+        {
+          "text": "09 / THE FRAME",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "1920 x 1080",
+          "size_pt": 64.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "thirty frames a second on one canvas.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "09 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Measure Once",
+      "start_s": 45.0,
+      "end_s": 50.0,
+      "start_beat": 90,
+      "end_beat": 100,
+      "camera": "flat 2D stage, static type specimen with a measured advance bracket",
+      "lighting": "ink field, paper specimen, cyan measure bracket, dim margin guides",
+      "story": "Show type measured once: an advance bracket under a large specimen and the 96 pt side margins.",
+      "seen": "A large Aa sits over a cyan bracket labelled measured; two dim guides mark the side margins and a line below spans 768 pt. The type reads MEASURE ONCE / text is measured before the first frame is drawn.",
+      "hero_s": 47.5,
+      "text": [
+        {
+          "text": "10 / THE TYPE",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "MEASURE ONCE",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "text is measured before the first frame is drawn.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "Aa",
+          "size_pt": 84,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "measured",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "768 pt",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "10 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Look First",
+      "start_s": 50.0,
+      "end_s": 55.0,
+      "start_beat": 100,
+      "end_beat": 110,
+      "camera": "flat 2D stage; three still cards sit side by side and each card frame turns cyan in turn",
+      "lighting": "ink field, dark cards; art warms from slate to amber, cyan and paper as each card is approved",
+      "story": "Show stills review before the render: three cards, each approved in turn.",
+      "seen": "Three small stills show a disc and rule, three bars and a dotted ring; each card frame turns cyan and a corner dot lights as it is approved. The type reads LOOK FIRST / stills come before the full render.",
+      "hero_s": 52.6,
+      "text": [
+        {
+          "text": "11 / THE LOOK",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "LOOK FIRST",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "stills come before the full render.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "11 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "On the Beat",
+      "start_s": 55.0,
+      "end_s": 60.0,
+      "start_beat": 110,
+      "end_beat": 120,
+      "camera": "flat 2D stage; two storyboard panels sit either side of a cyan cut line; a cyan pulse glides across the right panel",
+      "lighting": "ink field, dark panels, amber bars on the left, paper rule and cyan pulse on the right",
+      "story": "Show a hard cut as two frames and a cyan line, with the cut declared in code.",
+      "seen": "Left panel: four amber bars. Right panel: a paper rule with a cyan pulse gliding right. Between them a tall cyan cut line with a dot. The type reads ON THE BEAT / a hard cut starts a new frame. say so in code.",
+      "hero_s": 57.5,
+      "text": [
+        {
+          "text": "12 / THE CUT",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ON THE BEAT",
+          "size_pt": 72.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "a hard cut starts a new frame. say so in code.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "12 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "A Cue Per Cut",
+      "start_s": 60.0,
+      "end_s": 65.0,
+      "start_beat": 120,
+      "end_beat": 130,
+      "camera": "flat 2D stage; a playhead crosses a 56-bar waveform at one constant speed",
+      "lighting": "ink field, dim slate waveform bars turning cyan behind an amber playhead",
+      "story": "Open the sound act: give every cut a tick, a riser and an impact.",
+      "seen": "A waveform of 56 vertical bars spans the visual area; bars light cyan as an amber playhead crosses. The type reads A CUE PER CUT / a tick, a riser and an impact, on the grid.",
+      "hero_s": 62.5,
+      "text": [
+        {
+          "text": "13 / THE SOUND",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "A CUE PER CUT",
+          "size_pt": 72.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "a tick, a riser and an impact, on the grid.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "13 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "One Tick Per Beat",
+      "start_s": 65.0,
+      "end_s": 70.0,
+      "start_beat": 130,
+      "end_beat": 140,
+      "camera": "flat 2D stage; ten beat cells in two rows of five light one cell every 0.5 s",
+      "lighting": "ink field, dark cells; each cell's dot and bar warm from slate to amber on its beat",
+      "story": "Show the beat tick as the score: one cell per beat, ten beats to the shot.",
+      "seen": "Ten rounded cells in two rows fill one at a time, each with an amber dot and bar. The type reads ONE TICK PER BEAT / the click is the score. silence is the default.",
+      "hero_s": 67.5,
+      "text": [
+        {
+          "text": "14 / THE TICKS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE TICK PER BEAT",
+          "size_pt": 64.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "the click is the score. silence is the default.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "14 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Quiet Edges",
+      "start_s": 70.0,
+      "end_s": 75.0,
+      "start_beat": 140,
+      "end_beat": 150,
+      "camera": "flat 2D stage; an amber time dot crosses a 120 s rule between two end cards",
+      "lighting": "ink field, two dark end cards with cyan quiet lines, dim ticked rule, amber dot",
+      "story": "Show the quiet edge rule: no sound in the first or last twenty milliseconds.",
+      "seen": "Two cards labelled first 20 ms and last 20 ms flank a rule labelled 120 s with an amber dot moving along it. The type reads QUIET EDGES / no sound in the first or last twenty milliseconds.",
+      "hero_s": 72.6,
+      "text": [
+        {
+          "text": "15 / THE SILENCE",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "QUIET EDGES",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "no sound in the first or last twenty milliseconds.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "first 20 ms",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "last 20 ms",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 s",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "15 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Anticipation",
+      "start_s": 75.0,
+      "end_s": 80.0,
+      "start_beat": 150,
+      "end_beat": 160,
+      "camera": "flat 2D stage; a playhead of light runs across 24 rising bars; the impact disc brightens over the last second",
+      "lighting": "ink field, dim slate bars turning cyan left to right; an amber impact disc with halo at the right",
+      "story": "Show the riser: 24 bars climb to the cut while the impact waits at the end.",
+      "seen": "Twenty-four bars rise toward the right and turn cyan in turn; an amber disc brightens at the top right. The type reads ANTICIPATION / a riser lifts the ear into the cut.",
+      "hero_s": 77.5,
+      "text": [
+        {
+          "text": "16 / THE RISERS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ANTICIPATION",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "a riser lifts the ear into the cut.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "16 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Master Once",
+      "start_s": 80.0,
+      "end_s": 85.0,
+      "start_beat": 160,
+      "end_beat": 170,
+      "camera": "flat 2D stage; three faders hold still while the master knob glides right at one constant speed",
+      "lighting": "ink field, four dark tracks with paper, cyan and amber faders; master is paper",
+      "story": "Show the mix as four faders: tick, riser, impact and a master set once.",
+      "seen": "Four labelled faders read TICK, RISER, IMPACT and MASTER; the master knob glides to its set point. The type reads MASTER ONCE / one pass sets loudness and true peak.",
+      "hero_s": 82.5,
+      "text": [
+        {
+          "text": "17 / THE MIX",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "MASTER ONCE",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "one pass sets loudness and true peak.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "TICK",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "RISER",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "IMPACT",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "MASTER",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "17 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "The Meter",
+      "start_s": 85.0,
+      "end_s": 90.0,
+      "start_beat": 170,
+      "end_beat": 180,
+      "camera": "flat 2D stage; an amber meter fill grows from the left to the -19 LUFS marker in 2.6 s, then holds",
+      "lighting": "ink field, dark track, amber fill and halo marker, cyan tick at -19, dim scale ticks",
+      "story": "Show the master target: -19 LUFS and a true peak under minus two.",
+      "seen": "A horizontal meter runs from -24 to -12 with a cyan tick and an amber marker at the -19 LUFS position; the amber fill runs up to it. The type reads -19 LUFS / and a true peak under minus two.",
+      "hero_s": 87.6,
+      "text": [
+        {
+          "text": "18 / THE MASTER",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "-19 LUFS",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "and a true peak under minus two.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "-24",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "-12",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "18 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Check Every Frame",
+      "start_s": 90.0,
+      "end_s": 95.0,
+      "start_beat": 180,
+      "end_beat": 190,
+      "camera": "flat 2D stage; 30 frame tiles in two rows of 15 turn cyan one after another",
+      "lighting": "ink field, slate tiles turning cyan; a paper base line and cyan CLEAN",
+      "story": "Open the gates: the CPU verifier reads all 3600 frames.",
+      "seen": "Two rows of fifteen frame tiles fill cyan in order above a rule, with CLEAN below. The type reads CHECK EVERY FRAME / the CPU verifier reads all 3600 frames.",
+      "hero_s": 92.5,
+      "text": [
+        {
+          "text": "19 / THE VERIFIER",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "CHECK EVERY FRAME",
+          "size_pt": 64.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "the CPU verifier reads all 3600 frames.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "CLEAN",
+          "size_pt": 18,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "19 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Four QA Gates",
+      "start_s": 95.0,
+      "end_s": 100.0,
+      "start_beat": 190,
+      "end_beat": 200,
+      "camera": "flat 2D stage; four gate rings close in turn, 0.95 s apart",
+      "lighting": "ink field, dark ring panels; rings and cores warm from slate to cyan, paper centre dots",
+      "story": "Show the four QA gates that must pass: video, audio, sync and cues.",
+      "seen": "Four rings labelled VIDEO, AUDIO, SYNC and CUES close in turn with cyan cores. The type reads FOUR QA GATES / picture, sound, detector and cue.",
+      "hero_s": 97.5,
+      "text": [
+        {
+          "text": "20 / THE GATES",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "FOUR QA GATES",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "picture, sound, detector and cue.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "VIDEO",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "AUDIO",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "SYNC",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "CUES",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "20 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "3600 Frames",
+      "start_s": 100.0,
+      "end_s": 105.0,
+      "start_beat": 200,
+      "end_beat": 210,
+      "camera": "flat 2D stage; a 24-segment bar fills to 100 percent as its head travels at one constant speed",
+      "lighting": "ink field, dark track, amber fill, paper head with halo, dim segment ticks",
+      "story": "Show the render: 3600 frames at the print preset in one deterministic run.",
+      "seen": "A rounded track with 24 segment ticks fills amber behind a paper head. The type reads 3600 FRAMES / rendered once, deterministic, at the print preset.",
+      "hero_s": 102.6,
+      "text": [
+        {
+          "text": "21 / THE RENDER",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "3600 FRAMES",
+          "size_pt": 88.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "rendered once, deterministic, at the print preset.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "21 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Same Film Twice",
+      "start_s": 105.0,
+      "end_s": 110.0,
+      "start_beat": 210,
+      "end_beat": 220,
+      "camera": "flat 2D stage; two identical columns of three plates; the amber pulse in the third plate sits at the same x in both columns every frame",
+      "lighting": "ink field, six dark plates; identical amber, cyan and paper art in both columns",
+      "story": "Show determinism: the same seed gives the same frames twice.",
+      "seen": "Two columns headed RUN A and RUN B hold the same three plates; the amber pulse moves in step in both. The type reads SAME FILM TWICE / same seed, same frames, same sound.",
+      "hero_s": 107.5,
+      "text": [
+        {
+          "text": "22 / THE RENDER",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "SAME FILM TWICE",
+          "size_pt": 64.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "same seed, same frames, same sound.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "RUN A",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "RUN B",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "22 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "Every Gate Passed",
+      "start_s": 110.0,
+      "end_s": 115.0,
+      "start_beat": 220,
+      "end_beat": 230,
+      "camera": "flat 2D stage; six gate rows light cyan in turn, 0.62 s apart",
+      "lighting": "ink field, muted labels turning paper, dim rules turning cyan, cyan status dots",
+      "story": "List the gates that passed and hand over to the title.",
+      "seen": "Six rows labelled PLAN, VERIFIER, PICTURE, SOUND, SYNC and CUES light cyan one after another. The type reads EVERY GATE PASSED / plan, verifier, picture, sound, sync and cues.",
+      "hero_s": 112.8,
+      "text": [
+        {
+          "text": "23 / THE REST",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "120 BPM / 240 BEATS",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "EVERY GATE PASSED",
+          "size_pt": 64.0,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "plan, verifier, picture, sound, sync and cues.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "PLAN",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "VERIFIER",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "PICTURE",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "SOUND",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "SYNC",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "CUES",
+          "size_pt": 13,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "23 / 24",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "title": "Title",
+      "start_s": 115.0,
+      "end_s": 120.0,
+      "start_beat": 230,
+      "end_beat": 240,
+      "camera": "flat 2D stage, centred title card; a paper rule opens from a visible seed in 0.6 s and holds",
+      "lighting": "ink field, paper title, cyan kicker, muted subline and footer, amber and cyan end discs",
+      "story": "Name the film again and rest on it.",
+      "seen": "Centred: A FILM IN SIXTY BARS over ONE CLOCK; beneath, plan. picture. sound. gates. one clock.; a paper rule with an amber disc on the left and a cyan disc on the right opens and holds; footer A BLOODWEAVE FILM.",
+      "hero_s": 118.0,
+      "text": [
+        {
+          "text": "A FILM IN SIXTY BARS",
+          "size_pt": 14,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "ONE CLOCK",
+          "size_pt": 72,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "plan. picture. sound. gates. one clock.",
+          "size_pt": 22,
+          "reveal_s": 0.0
+        },
+        {
+          "text": "A BLOODWEAVE FILM",
+          "size_pt": 12,
+          "reveal_s": 0.0
+        }
+      ]
+    }
+  ],
+  "audio": {
+    "bpm": 120,
+    "target_lufs": -19.0,
+    "true_peak_dbtp": -2.0,
+    "mastering": "bloodshot audio.sfx.Track.master_clean(-19.0, -2.0), no room tone; first tick on beat 1 (0.5 s), last tick on beat 239 (119.5 s); a tick on every beat, a riser and an impact on every cut (every 10 beats), larger accents on act turns (beats 60, 120, 180)",
+    "cues": [
+      {
+        "t_s": 0.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 1.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 1.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 2.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 2.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 3.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 3.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 4.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 4.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 5.0,
+        "kind": "tick",
+        "accent": false
+      },
+      {
+        "t_s": 5.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 5.0,
+        "kind": "impact",
+        "accent": false
+      },
+      {
+        "t_s": 5.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 6.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 6.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 7.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 7.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 8.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 8.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 9.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 9.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 10.0,
+        "kind": "tick",
+        "accent": true,
+        "note": "scene cut"
+      },
+      {
+        "t_s": 10.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 10.0,
+        "kind": "impact",
+        "accent": true
+      },
+      {
+        "t_s": 10.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 11.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 11.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 12.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 12.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 13.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 13.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 14.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 14.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 15.0,
+        "kind": "tick",
+        "accent": false
+      },
+      {
+        "t_s": 15.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 15.0,
+        "kind": "impact",
+        "accent": false
+      },
+      {
+        "t_s": 15.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 16.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 16.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 17.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 17.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 18.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 18.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 19.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 19.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 20.0,
+        "kind": "tick",
+        "accent": true,
+        "note": "scene cut"
+      },
+      {
+        "t_s": 20.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 20.0,
+        "kind": "impact",
+        "accent": true
+      },
+      {
+        "t_s": 20.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 21.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 21.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 22.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 22.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 23.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 23.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 24.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 24.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 25.0,
+        "kind": "tick",
+        "accent": false
+      },
+      {
+        "t_s": 25.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 25.0,
+        "kind": "impact",
+        "accent": false
+      },
+      {
+        "t_s": 25.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 26.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 26.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 27.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 27.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 28.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 28.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 29.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 29.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 30.0,
+        "kind": "tick",
+        "accent": true,
+        "note": "act turn"
+      },
+      {
+        "t_s": 30.0,
+        "kind": "riser",
+        "accent": true
+      },
+      {
+        "t_s": 30.0,
+        "kind": "impact",
+        "accent": true,
+        "note": "act turn"
+      },
+      {
+        "t_s": 30.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 31.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 31.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 32.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 32.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 33.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 33.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 34.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 34.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 35.0,
+        "kind": "tick",
+        "accent": false
+      },
+      {
+        "t_s": 35.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 35.0,
+        "kind": "impact",
+        "accent": false
+      },
+      {
+        "t_s": 35.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 36.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 36.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 37.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 37.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 38.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 38.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 39.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 39.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 40.0,
+        "kind": "tick",
+        "accent": true,
+        "note": "scene cut"
+      },
+      {
+        "t_s": 40.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 40.0,
+        "kind": "impact",
+        "accent": true
+      },
+      {
+        "t_s": 40.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 41.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 41.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 42.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 42.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 43.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 43.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 44.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 44.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 45.0,
+        "kind": "tick",
+        "accent": false
+      },
+      {
+        "t_s": 45.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 45.0,
+        "kind": "impact",
+        "accent": false
+      },
+      {
+        "t_s": 45.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 46.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 46.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 47.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 47.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 48.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 48.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 49.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 49.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 50.0,
+        "kind": "tick",
+        "accent": true,
+        "note": "scene cut"
+      },
+      {
+        "t_s": 50.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 50.0,
+        "kind": "impact",
+        "accent": true
+      },
+      {
+        "t_s": 50.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 51.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 51.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 52.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 52.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 53.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 53.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 54.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 54.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 55.0,
+        "kind": "tick",
+        "accent": false
+      },
+      {
+        "t_s": 55.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 55.0,
+        "kind": "impact",
+        "accent": false
+      },
+      {
+        "t_s": 55.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 56.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 56.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 57.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 57.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 58.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 58.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 59.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 59.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 60.0,
+        "kind": "tick",
+        "accent": true,
+        "note": "act turn"
+      },
+      {
+        "t_s": 60.0,
+        "kind": "riser",
+        "accent": true
+      },
+      {
+        "t_s": 60.0,
+        "kind": "impact",
+        "accent": true,
+        "note": "act turn"
+      },
+      {
+        "t_s": 60.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 61.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 61.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 62.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 62.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 63.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 63.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 64.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 64.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 65.0,
+        "kind": "tick",
+        "accent": false
+      },
+      {
+        "t_s": 65.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 65.0,
+        "kind": "impact",
+        "accent": false
+      },
+      {
+        "t_s": 65.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 66.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 66.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 67.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 67.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 68.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 68.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 69.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 69.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 70.0,
+        "kind": "tick",
+        "accent": true,
+        "note": "scene cut"
+      },
+      {
+        "t_s": 70.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 70.0,
+        "kind": "impact",
+        "accent": true
+      },
+      {
+        "t_s": 70.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 71.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 71.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 72.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 72.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 73.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 73.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 74.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 74.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 75.0,
+        "kind": "tick",
+        "accent": false
+      },
+      {
+        "t_s": 75.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 75.0,
+        "kind": "impact",
+        "accent": false
+      },
+      {
+        "t_s": 75.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 76.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 76.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 77.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 77.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 78.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 78.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 79.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 79.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 80.0,
+        "kind": "tick",
+        "accent": true,
+        "note": "scene cut"
+      },
+      {
+        "t_s": 80.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 80.0,
+        "kind": "impact",
+        "accent": true
+      },
+      {
+        "t_s": 80.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 81.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 81.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 82.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 82.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 83.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 83.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 84.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 84.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 85.0,
+        "kind": "tick",
+        "accent": false
+      },
+      {
+        "t_s": 85.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 85.0,
+        "kind": "impact",
+        "accent": false
+      },
+      {
+        "t_s": 85.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 86.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 86.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 87.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 87.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 88.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 88.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 89.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 89.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 90.0,
+        "kind": "tick",
+        "accent": true,
+        "note": "act turn"
+      },
+      {
+        "t_s": 90.0,
+        "kind": "riser",
+        "accent": true
+      },
+      {
+        "t_s": 90.0,
+        "kind": "impact",
+        "accent": true,
+        "note": "act turn"
+      },
+      {
+        "t_s": 90.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 91.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 91.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 92.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 92.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 93.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 93.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 94.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 94.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 95.0,
+        "kind": "tick",
+        "accent": false
+      },
+      {
+        "t_s": 95.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 95.0,
+        "kind": "impact",
+        "accent": false
+      },
+      {
+        "t_s": 95.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 96.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 96.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 97.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 97.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 98.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 98.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 99.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 99.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 100.0,
+        "kind": "tick",
+        "accent": true,
+        "note": "scene cut"
+      },
+      {
+        "t_s": 100.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 100.0,
+        "kind": "impact",
+        "accent": true
+      },
+      {
+        "t_s": 100.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 101.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 101.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 102.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 102.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 103.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 103.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 104.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 104.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 105.0,
+        "kind": "tick",
+        "accent": false
+      },
+      {
+        "t_s": 105.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 105.0,
+        "kind": "impact",
+        "accent": false
+      },
+      {
+        "t_s": 105.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 106.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 106.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 107.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 107.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 108.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 108.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 109.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 109.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 110.0,
+        "kind": "tick",
+        "accent": true,
+        "note": "scene cut"
+      },
+      {
+        "t_s": 110.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 110.0,
+        "kind": "impact",
+        "accent": true
+      },
+      {
+        "t_s": 110.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 111.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 111.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 112.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 112.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 113.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 113.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 114.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 114.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 115.0,
+        "kind": "tick",
+        "accent": false
+      },
+      {
+        "t_s": 115.0,
+        "kind": "riser"
+      },
+      {
+        "t_s": 115.0,
+        "kind": "impact",
+        "accent": false
+      },
+      {
+        "t_s": 115.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 116.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 116.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 117.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 117.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 118.0,
+        "kind": "tick",
+        "accent": true
+      },
+      {
+        "t_s": 118.5,
+        "kind": "tick"
+      },
+      {
+        "t_s": 119.0,
+        "kind": "tick"
+      },
+      {
+        "t_s": 119.5,
+        "kind": "tick"
+      }
+    ]
+  }
+}

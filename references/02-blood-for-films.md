@@ -257,9 +257,10 @@ pub fn main() -> u8 {
 This pattern comes from Bloodshot's `skills/bloodshot/examples/copper_relay.blood`. `FilmParams`
 gives the film Bloodshot's standard CLI (`--stills`, `--at`, `--audio-out`, `--lint`, `-o`, …);
 `run_scene_cli` does the work. Silent commands skip the WAV because `opts.uses_audio()` is false.
-Read `copper_relay.blood` in the engine checkout for the full version, and
-`films/the-quiet-interval/main.blood` in this repo for the 2D film version, and
-`films/amber-at-rest/main.blood` for the 3D (`Scene3D`) version.
+Read `copper_relay.blood` in the engine checkout for the full version,
+`films/the-quiet-interval/main.blood` in this repo for the 2D short film version,
+`films/one-clock/main.blood` for the 2D long-form version (one `draw` with a shot switch and 24
+shot helpers), and `films/amber-at-rest/main.blood` for the 3D (`Scene3D`) version.
 
 ## 8. Compiler messages met while building this repo
 
@@ -272,6 +273,8 @@ Read `copper_relay.blood` in the engine checkout for the full version, and
 | `unhandled_failure: std.json.decode raises std.json.Bad` | `?` without a `fails` row | `try { ...? } catch { std.json.Bad { .. } => ... }`, `?? fallback`, or add `fails { std.json.Bad }` and `?` |
 | `unknown flag '--engine'` (from `blood run`) | `--engine vm` is a `blood test` flag only | Use `blood test --engine vm` for tests; `blood build` for a binary |
 | `could not start clang.exe` | No C compiler for a native build | Install LLVM, put `clang` on `PATH` or set `BLOOD_CC`; or use `blood test --engine vm` |
+| `untyped_literal: the float literal has no type from its slot: suffix the first element ([0.0f32, ..])` | A list of plain float literals in an `f32` slot, e.g. `[124.0, 316.0]` passed to a parameter of type `[f32]` | Suffix the first element: `[124.0f32, 316.0, 480.0]` (or annotate `let xs: [f32] = [...]`). Seen in One Clock's `stat`, `act`, `gate` and orbit position lists |
+| `the literal has no type` on `0.25 + 0.75 * x` (or on the result before `.to_u64()`) | A literal-only expression keeps an open numeric type until it is stored or passed to a typed call | Annotate the binding: `let a: f32 = 0.25 + 0.75 * value`; for nanosecond times pass typed values (`bloodshot.ms(3900)`, `bloodshot.ramp(lt, start_ns, span_ns)`) instead of bare numbers |
 
 ## 9. Further reading upstream
 

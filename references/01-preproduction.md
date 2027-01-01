@@ -31,6 +31,7 @@ duration_s = beats × 60 / bpm
 | 96 BPM | 16 | 4 | 10.0 s |
 | 96 BPM | 32 | 8 | 20.0 s |
 | 90 BPM | 24 | 6 | 16.0 s |
+| 120 BPM | 240 | 60 | 120.0 s (One Clock) |
 
 `filmcheck` requires `duration_s` to equal `beats × 60 / bpm` (within 1 ms) and the beats to fill a
 whole number of bars. Pick the tempo that fits the subject: 96 BPM (period 0.625 s) for a calm
@@ -91,6 +92,26 @@ When present: `shots` is a two-number range; the first scene starts at shot 1; e
 starts one shot after the previous scene ends; the last ends at the last shot; `start_s` and
 `end_s` equal the first and last shot times; when acts exist, `act` names an existing act and the
 scene sits inside it. Scenes must cover every shot.
+
+A 120 s film with 24 shots needs 12 scenes (one range per two shots):
+`"scenes": [{ "id": "the-grid", "title": "The Grid", "act": "act-1", "shots": [1, 2], ... }, ...]`.
+`shots` is always two numbers, first and last; a scene may span 2–4 shots.
+
+### holds (optional)
+
+`from_s`, `to_s`, optional `note`. Intentional still ranges, for example a still panel or a rest
+hold at the end. Rules: `to_s > from_s`; `0 ≤ from_s` and `to_s ≤ duration_s`; ranges ascend and
+do not overlap (`holds.range`, `holds.order`). `filmcheck --holds` prints them as `FROM..TO`
+comma-separated, and `./tools/bloodweave qa` passes each as `--hold FROM..TO` to Bloodshot's
+picture QA, which exempts those frames from frozen-span warnings. Do not list moving shots: the
+holds are a statement that the picture is still there on purpose.
+
+```json
+"holds": [
+  { "from_s": 25.0, "to_s": 30.0, "note": "shot 6 is a still panel" },
+  { "from_s": 115.6, "to_s": 120.0, "note": "end card holds after its rule opens" }
+]
+```
 
 ### shots
 
@@ -192,8 +213,9 @@ two 2.0 s shots, cut at beat 4 = 2.0 s).
 }
 ```
 
-For acts, scenes and a palette in context, read `films/the-quiet-interval/film.json` (2D) or
-`films/amber-at-rest/film.json` (3D, one cut, 133 checks).
+For acts, scenes and a palette in context, read `films/the-quiet-interval/film.json` (2D),
+`films/amber-at-rest/film.json` (3D, one cut, 133 checks) or `films/one-clock/film.json` (long
+form: 4 acts, 12 scenes, 24 shots, 4 holds, 285 cues, 2125 checks).
 
 ## 4. Running `filmcheck`
 
@@ -209,14 +231,16 @@ the engine's own compiler), then runs it on the plan. Direct use:
 cd tools/filmcheck
 blood build
 ./filmcheck ../../films/the-quiet-interval/film.json   # filmcheck.exe on Windows
-blood test --engine vm                                  # 9 VM tests
+blood test --engine vm                                  # 12 VM tests
 ./filmcheck --cuts ../../films/the-quiet-interval/film.json   # 2.5,5.0,7.5
+./filmcheck --holds ../../films/one-clock/film.json     # 25.0..30.0,45.0..50.0,87.6..90.0,115.6..120.0
 ```
 
 Exit codes: `0` pass, `1` findings (or an unreadable plan, reported as a `json` finding), `2`
 usage. With `--cuts`, the tool prints the cut times of shots 2..N as a comma list (the demo prints
 `2.5,5.0,7.5`); `./tools/bloodweave qa` uses this for cue sync, and `--cuts` exits 1 when the plan
-does not decode or has no cut. A failing run prints one line per finding:
+does not decode or has no cut. With `--holds`, it prints the plan's hold ranges as `FROM..TO`
+comma-separated, or nothing when the plan declares none. A failing run prints one line per finding:
 
 ```
 FAIL filmcheck: my-film - 1 findings across 209 checks
@@ -224,13 +248,15 @@ FAIL filmcheck: my-film - 1 findings across 209 checks
 ```
 
 Rule tags you may see: `json`, `meta.*`, `canvas.*`, `tempo.*`, `acts.*`, `shots.*`, `text.*`,
-`scenes.*`, `audio.*`.
+`scenes.*`, `holds.*`, `audio.*`.
 
-The tool's 9 VM tests cover: a clean two-shot plan passes; a late reveal triggers `text.hold`; a
+The tool's 12 VM tests cover: a clean two-shot plan passes; a late reveal triggers `text.hold`; a
 cue at t = 0 triggers `audio.edge`; a cut without a nearby cue triggers `audio.cue`; a loudness
 target outside the range triggers `audio.loudness`; a cut off the beat grid triggers `shots.beats`;
 uncovered scenes trigger `scenes.cover`; bad JSON becomes one `json` finding; `cut_times` returns
-`2.0` for the clean plan and `""` for bad JSON.
+`2.0` for the clean plan and `""` for bad JSON; valid holds pass and `hold_ranges` returns
+`1.5..3.0,3.2..3.8`; a reversed or out-of-film hold triggers `holds.range`; overlapping holds
+trigger `holds.order`.
 
 ## 5. Preproduction checklist
 
@@ -240,6 +266,7 @@ uncovered scenes trigger `scenes.cover`; bad JSON becomes one `json` finding; `c
 - [ ] Every shot has `story`, `seen`, `hero_s` and at least one display line
 - [ ] Every line of 22 pt or more passes the read-hold rule
 - [ ] Acts and scenes tile the shots (scenes required above 12 shots)
+- [ ] Intentional still ranges are listed in `holds[]` (ascending, inside the film)
 - [ ] Audio has a cue on every cut, no cue in the first or last 20 ms, loudness −24..−12 LUFS,
       true peak ≤ −1.0 dBTP
 - [ ] `./tools/bloodweave check <slug>` prints PASS
