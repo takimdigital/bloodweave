@@ -15,7 +15,8 @@ before anything is called finished.
 1. Read [`references/08-research-blood-and-bloodshot.md`](references/08-research-blood-and-bloodshot.md)
    if you are new to Blood or Bloodshot. It explains the language, the engine and the model.
 2. Read [`references/01-preproduction.md`](references/01-preproduction.md) before writing a plan.
-3. Copy the demo film folder as a template: `films/the-quiet-interval/`.
+3. Copy a demo film folder as a template: `films/the-quiet-interval/` (2D stage) or
+   `films/amber-at-rest/` (3D path, `Scene3D`).
 4. Run `./tools/setup.sh` once, then `./tools/bloodweave doctor`.
 
 This file is the operating manual. Open only the reference you need:
@@ -25,7 +26,7 @@ This file is the operating manual. Open only the reference you need:
 | [`references/01-preproduction.md`](references/01-preproduction.md) | Brief → logline → beat sheet → `film.json`; the plan contract; the read-hold rule; `filmcheck` |
 | [`references/02-blood-for-films.md`](references/02-blood-for-films.md) | Blood for film authors: modules, structs, `Option`, `fails`/`?`, services, closures, tests, JSON, the compiler errors you will meet |
 | [`references/03-stage-2d.md`](references/03-stage-2d.md) | The 2D stage: `Scene<T>`, `Painter`, `Stage`, panels, type, layers, easing, beats, grade, and the 2D motion rules |
-| [`references/04-scene3d.md`](references/04-scene3d.md) | The 3D path: `Scene3D`, meshes, cameras, lights, materials, path tracing, simulation, and when 3D is worth it |
+| [`references/04-scene3d.md`](references/04-scene3d.md) | The 3D path: `Scene3D` calls used by film 2, meshes, cameras, lights, materials, path tracing, text over 3D, simulation map, and what is measured |
 | [`references/05-sound.md`](references/05-sound.md) | Sound: `audio.sfx.Track`, cue design, mastering, quiet edges, loops, audio QA, cue sync |
 | [`references/06-qa-delivery.md`](references/06-qa-delivery.md) | The gate ladder: `verify`, stills review, render, `qa`, what each JSON field means, the media kit, Windows notes |
 | [`references/07-long-form.md`](references/07-long-form.md) | Long films: acts → scenes → shots, read time, audio sections, rendering in ranges, chaptered delivery |
@@ -87,7 +88,8 @@ Full details and a template: [`references/01-preproduction.md`](references/01-pr
 
 ## 4. Film code pattern
 
-Every film follows the same shape (see `films/the-quiet-interval/main.blood`):
+Every film follows the same shape (2D: `films/the-quiet-interval/main.blood`; 3D:
+`films/amber-at-rest/main.blood`):
 
 ```blood
 namespace bloodshot.the_quiet_interval
@@ -135,6 +137,20 @@ Rules inside `draw`:
 - No `t`-dependent branching that changes a node's existence without a cut; a node that disappears
   mid-shot must fade to alpha 0 first.
 
+For a 3D film (`films/amber-at-rest/main.blood`):
+
+- Build meshes with `let g = bloodshot.Geometry3D {}` and `g.add(Mesh3D.…)`, store the returned
+  `MeshId`s in the rig, and pass `geometry: move g` to `Scene`.
+- In `draw`, call `stage.scene3d.begin_shutter(open, close, Trace3D { … })`, then `instance` for
+  static meshes, `moving_instance_trs` for moving ones (pose at shutter open and close), and
+  `area_light`; model in metres.
+- Keep 1 outer shutter tap; blur is in-path. Use `CanvasSpec { fps: bloodshot.Fps(30u32), ..hd1080p60() }`
+  for 30 fps.
+- Type over the plate is ordinary `draw_text`; call `stage.plate_ground_full(color)` with the
+  dark plate tone for the contrast audit, and keep labels on dark parts of the real picture.
+- The verifier audits the text overlay, not the 3D plate: check plate quality on stills, 1:1
+  crops and video QA.
+
 ## 5. Sound rules that pass QA
 
 - Build the track once from the same `BeatGrid` the picture uses:
@@ -157,21 +173,28 @@ Rules inside `draw`:
 ./tools/bloodweave render the-quiet-interval         # full master, --preset print
 ./tools/bloodweave audio the-quiet-interval          # out/audio.wav
 ./tools/bloodweave qa the-quiet-interval             # video, audio, sync and cue QA JSON -> out/
+
+./tools/bloodweave check amber-at-rest               # 3D film: plan (133 checks)
+./tools/bloodweave verify amber-at-rest              # CPU verifier, all 120 frames
+./tools/bloodweave stills amber-at-rest f30,f75,f99 --size 960x540 --scale 1
+./tools/bloodweave render amber-at-rest              # full master, 1080p30, ~1.1 fps
+./tools/bloodweave audio amber-at-rest               # out/audio.wav
+./tools/bloodweave qa amber-at-rest                  # video, audio, sync and cue QA JSON -> out/
 ```
 
 Look at the stills before a full render. Look at the contact sheet after. Report what you saw.
 
 ## 7. QA gates — what "done" means
 
-| Gate | Pass condition | Evidence in this repo |
+| Gate | Pass condition | Evidence in this repo (2D film · 3D film) |
 |---|---|---|
-| Plan | `PASS filmcheck ... 0 findings` | 209 checks, 0 findings |
-| Verifier | `CLEAN (N frames, 0 findings)` | 600 frames, 0 findings, 72 ms |
-| Render | exit 0, expected frame count and size | 600 frames, 1920×1080 @ 60 fps, 51.3 s |
-| Video QA | `passed: true`, no flash violations, no black head/tail | passed; 4 frozen-frame warnings (static holds) |
-| Audio QA | `passed: true`, all 11 checks true | −19.14 LUFS, −2.10 dBTP, 0 clicks |
-| Cue sync | `passed: true`, cues within ±150 ms | 3/3 cues, delta 1.0 ms |
-| Eyes | stills and contact sheet reviewed | six frames from the master |
+| Plan | `PASS filmcheck ... 0 findings` | 209 checks · 133 checks, 0 findings each |
+| Verifier | `CLEAN (N frames, 0 findings)` | 600 frames, 72 ms · 120 frames, 21 ms |
+| Render | exit 0, expected frame count and size | 600 frames 1080p60, 51.3 s · 120 frames 1080p30, 104.6 s |
+| Video QA | `passed: true`, no flash violations, no black head/tail | passed; 4 frozen warnings · passed; 1 frozen warning (frames 89–119) |
+| Audio QA | `passed: true`, all 11 checks true | −19.14 LUFS, −2.10 dBTP · −19.03 LUFS, −2.10 dBTP; 0 clicks each |
+| Cue sync | `passed: true`, cues within ±150 ms | 3/3, delta 1.0 ms · 1/1, delta 1.0 ms (cut detector: 1 cut, −1.00 ms) |
+| Eyes | stills and contact sheet reviewed | six frames per film from the master, plus 1:1 crops for 3D |
 
 Details and field-by-field reading: [`references/06-qa-delivery.md`](references/06-qa-delivery.md).
 
@@ -204,7 +227,7 @@ suffixes. Tests for the filmcheck tool: `cd tools/filmcheck && blood test --engi
 - [ ] `TREATMENT.md` lists the measured results, including what was not checked
 - [ ] Stills reviewed; contact sheet built from the final master
 - [ ] `out/final.mp4` rendered with `--preset print`; frame count and duration match the plan
-- [ ] `bloodweave qa` saved `qa-video.json`, `qa-audio.json`, `qa-sync.json` in `out/`
+- [ ] `bloodweave qa` saved `qa-video.json`, `qa-audio.json`, `qa-sync.json` in `out/` (3D films: plate checked on stills and 1:1 crops; verifier does not audit it)
 - [ ] Cue sync measured with `--cues` (or explain why not)
 - [ ] `docs/media/<slug>/` holds poster, contact sheet, stills, 720p preview and QA JSON
 - [ ] README and treatment state only observed results
@@ -217,7 +240,16 @@ suffixes. Tests for the filmcheck tool: `cd tools/filmcheck && blood test --engi
 - Verified on this machine: Windows 10 x64 with Git Bash, LLVM 22.1.0 clang, NVIDIA RTX 3070
   (D3D12/wgpu host), 16 threads, 40 GB RAM. Linux and macOS paths follow the upstream setup docs
   and were not run here.
-- The demo film is 2D. The 3D reference maps the upstream API but no 3D film is shipped here yet.
-- `qa --sync WAV` found 0 picture cuts on this film; cue sync is measured with `--cues` instead (the `bloodweave qa` command runs it automatically from the plan's cut times).
-- Video QA reports 4 frozen-frame warnings on the held typographic layouts (`passed: true`).
-- The 600 frames were not reviewed one by one; automated checks covered all of them.
+- Two demo films ship here: the 2D stage film The Quiet Interval (10 s) and the `Scene3D` film
+  Amber, at Rest (4 s). The 3D path is verified on Windows only; simulation, textures, HDRIs,
+  grain/`rolling_sphere`, glTF and macOS/Linux 3D hosts are not exercised.
+- The CPU verifier does not audit the 3D plate (budget counters read 0 triangles for the 3D film);
+  plate quality and motion rest on stills, 1:1 crops and video QA.
+- On the 2D film `qa --sync WAV` found 0 picture cuts, so cue sync is measured with `--cues`; on
+  the 3D film the cut detector matched the single cut (frame 60, −1.00 ms) and `--cues` matched
+  the 2.0 s cue (1.0 ms). `bloodweave qa` runs both from the plan's cut times.
+- Video QA reports 4 frozen-frame warnings on the 2D film and 1 on the 3D film (frames 89–119,
+  the rest hold); both pass.
+- The frames of neither film were reviewed one by one; automated checks covered all of them.
+- 3D render cost scales with samples: 120 frames at 1080p30 took 59.0 s at spp 16 / 2 denoise
+  passes and 104.6 s at spp 32 / 3 denoise passes (~1.1 fps).

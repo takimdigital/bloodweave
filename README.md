@@ -27,7 +27,9 @@ Zero text-to-video. Zero generative pixels. Every frame and every sample comes f
 
 ---
 
-## One film, built by the skill
+## Two films, built by the skill
+
+### Film 1 · The Quiet Interval (2D stage)
 
 [![The Quiet Interval — title card](docs/media/the-quiet-interval/poster.jpg)](docs/media/the-quiet-interval/preview-720p.mp4)
 
@@ -44,13 +46,35 @@ the rule, and the title takes the frame.
 - Source: [`main.blood`](films/the-quiet-interval/main.blood) · plan: [`film.json`](films/the-quiet-interval/film.json)
 - QA data: [`docs/media/the-quiet-interval/`](docs/media/the-quiet-interval/) (`verify.json`, `qa-video.json`, `qa-audio.json`, `qa-cues.json`)
 
+### Film 2 · Amber, at Rest (3D path, Scene3D)
+
+[![Amber, at Rest — title frame](docs/media/amber-at-rest/poster.jpg)](docs/media/amber-at-rest/preview-720p.mp4)
+
+**Amber, at Rest** · 4.0 s · 1920×1080 at 30 fps · 120 BPM · 8 beats · 2 shots · 2 scenes ·
+2 acts · one cut on beat 4 (2.0 s).
+
+A glossy amber sphere holds a dark studio sweep under a warm key and a cool rim while the camera
+arcs and lifts. On the cut the camera jumps high and wide, the sphere rolls into a cyan floor disc,
+stops on beat 6, and the title lands above it. The picture is a path-traced `Scene3D` plate
+(32 spp, 3 bounces, 3 denoise passes, 50 mm lens at f/4, 180° in-path shutter); the type is a 2D
+overlay.
+
+- Preview (720p, 0.65 MB): [`docs/media/amber-at-rest/preview-720p.mp4`](docs/media/amber-at-rest/preview-720p.mp4)
+- Contact sheet (six frames from the master): [`docs/media/amber-at-rest/contact-sheet.jpg`](docs/media/amber-at-rest/contact-sheet.jpg)
+- Treatment and measured facts: [`films/amber-at-rest/TREATMENT.md`](films/amber-at-rest/TREATMENT.md)
+- Source: [`main.blood`](films/amber-at-rest/main.blood) · plan: [`film.json`](films/amber-at-rest/film.json)
+- QA data: [`docs/media/amber-at-rest/`](docs/media/amber-at-rest/) (`verify.json`, `qa-video.json`, `qa-audio.json`, `qa-sync.json`, `qa-cues.json`)
+
 ---
 
 ## Measured results
 
 All numbers below come from real runs on the build machine: Windows 10 x64, Git Bash, LLVM 22.1.0
 clang, NVIDIA RTX 3070, 16 threads, 40 GB RAM. Raw JSON is in
-[`docs/media/the-quiet-interval/`](docs/media/the-quiet-interval/).
+[`docs/media/the-quiet-interval/`](docs/media/the-quiet-interval/) and
+[`docs/media/amber-at-rest/`](docs/media/amber-at-rest/).
+
+### Film 1 · The Quiet Interval (2D stage)
 
 | Gate | Command | Result |
 |---|---|---|
@@ -64,7 +88,21 @@ clang, NVIDIA RTX 3070, 16 threads, 40 GB RAM. Raw JSON is in
 | Cue sync | `./tools/bloodweave qa the-quiet-interval` → `out/qa-cues.json` (cut times from the plan: 2.5, 5.0, 7.5) | **passed** · 3/3 cues matched, delta 1.0 ms each (frames 150 / 300 / 450) |
 | Cut detector | `./scripts/bloodshot qa --video out/final.mp4 --sync out/audio.wav --json` | passed, 0 picture cuts detected on these soft dark-to-dark cuts; cue sync is measured from the plan's cut times instead |
 
-What the run does not prove is listed under [Limits](#limits).
+### Film 2 · Amber, at Rest (3D path, Scene3D)
+
+| Gate | Command | Result |
+|---|---|---|
+| Plan | `./tools/bloodweave check amber-at-rest` | **PASS** · 2 shots, 2 scenes, 1 cut, 133 checks, 0 findings; `--cuts` prints `2.0` |
+| Verifier | `./tools/bloodweave verify amber-at-rest` | **CLEAN** · 120 frames, 0 findings, 0 warnings, 21 ms |
+| Lint | `./tools/bloodweave raw amber-at-rest --lint --json --from f0 --to f30` | clean · 30 frames, 0 defects, 21 ms |
+| Render | `./tools/bloodweave render amber-at-rest` (`--preset print`) | 120 frames at 1920×1080 @ 30 fps in **104.6 s** (~1.1 fps), 1 trace per frame, 180° in-path shutter, dedup 0/120 |
+| Master | `out/final.mp4` | 3,475,654 bytes · H.264 1920×1080 @ 30 fps + AAC 48 kHz stereo · 4.000 s · ~7.0 Mb/s |
+| Video QA | `qa --video out/final.mp4 --json` | **passed** · peak general flashes 2/s, red 1/s, violations 0, black head/tail 0, warnings 1 (frozen span frames 89–119, the rest hold) |
+| Audio QA | `qa --audio out/audio.wav --json` | **passed** · −19.03 LUFS, −2.10 dBTP, LRA 0.01 LU, clicks 0, clipped 0, edges quiet, 11/11 checks true |
+| Cut detector | `qa --video out/final.mp4 --sync out/audio.wav --json` | **passed** · 1 cut detected, 1 matched, median offset −1.00 ms (frame 60, cut 2.0000 s, onset 2.0010 s) |
+| Cue sync | `./tools/bloodweave qa amber-at-rest` → `out/qa-cues.json` (cue `2.0`) | **passed** · 1/1 cue matched, delta 1.0 ms |
+
+What the runs do not prove is listed under [Limits](#limits).
 
 ### What the first runs caught (and how the film changed)
 
@@ -76,6 +114,17 @@ What the run does not prove is listed under [Limits](#limits).
 
 After those fixes: verifier CLEAN with 0 findings and 0 warnings, audio QA 11/11, video QA passed.
 
+### What the 3D runs caught (and how the film changed)
+
+| First-run observation | Cause | Change |
+|---|---|---|
+| Test stills: bottom-right count and footer were hard to read | Labels sat over the lit floor and the cyan disc; the contrast audit only sees the declared dark plate ground | All four small labels moved to the dark top band (y = 58 / 80 pt) |
+| Test stills: subline nearly touched the sphere top glow | Shot 2 camera aim 0.60 m framed the sphere too high under the type | Aim raised to 0.64 m, eye lifted, title block moved up |
+| 1:1 crop at spp 16 / 2 denoise passes: fine speckle on the sphere shadow side and disc edge | Low sample count | spp 32, denoise 3; render 59.0 s → 104.6 s; speckle gone at 1:1 |
+
+The verifier reported no findings on the first build of the 3D film. Video QA passes with one
+frozen-span warning on frames 89–119: the sphere, camera and type come to rest at 3.0 s and hold.
+
 ---
 
 ## What BloodWeave adds
@@ -85,9 +134,9 @@ After those fixes: verifier CLEAN with 0 findings and 0 warnings, audio QA 11/11
 | Plan contract | `film.json` + `tools/filmcheck` | Canvas and frame math, beat-grid cuts, shot tiling, read-hold rule, act/scene coverage, audio cue plan, quiet file edges, loudness range. Written in Blood with `std.json`; 9 VM tests; `--cuts` prints the plan's cut times for cue sync. |
 | Launcher | `tools/bloodweave` | Syncs `films/<slug>/main.blood` into the engine checkout as `src/examples/studies/<name>/main.blood` and drives `verify`, `beats`, `stills`, `render`, `audio` and `qa` (video, audio, sync and cue QA). |
 | Setup | `tools/setup.sh` | Clones Bloodshot at the researched commit, adds the Windows `mkdir -m` shim, runs `./scripts/bloodshot setup`. |
-| Workflow | `SKILL.md` + `references/01`–`08` | Director pipeline from brief to delivery: plan, Blood for films, 2D stage, 3D map, sound, QA, long form, research notes. |
-| Demo film | `films/the-quiet-interval/` | `film.json`, `main.blood`, `TREATMENT.md`, QA output (local). |
-| Media kit | `docs/media/the-quiet-interval/` | Poster, contact sheet, six stills, 720p preview, QA JSON. |
+| Workflow | `SKILL.md` + `references/01`–`08` | Director pipeline from brief to delivery: plan, Blood for films, 2D stage, 3D path (verified by film 2), sound, QA, long form, research notes. |
+| Demo films | `films/the-quiet-interval/` · `films/amber-at-rest/` | 2D stage film and `Scene3D` 3D film, each with `film.json`, `main.blood`, `TREATMENT.md`, QA output (local). |
+| Media kits | `docs/media/the-quiet-interval/` · `docs/media/amber-at-rest/` | Poster, contact sheet, six stills, 720p preview, QA JSON for each film. |
 
 ---
 
@@ -108,6 +157,13 @@ export BLOODSHOT_DIR=/path/to/bloodshot
 ./tools/bloodweave render the-quiet-interval                # out/final.mp4, --preset print
 ./tools/bloodweave audio the-quiet-interval                 # out/audio.wav
 ./tools/bloodweave qa the-quiet-interval                    # video, audio, sync and cue QA JSON -> out/
+
+# 4. Run the 3D demo film (Scene3D path)
+./tools/bloodweave check amber-at-rest
+./tools/bloodweave verify amber-at-rest
+./tools/bloodweave render amber-at-rest                     # 120 frames at 1080p30, ~1.1 fps on the build machine
+./tools/bloodweave audio amber-at-rest
+./tools/bloodweave qa amber-at-rest
 ```
 
 Requirements: Git, curl, tar, Clang 16+ (LLVM 22.1.0 was used here), a GPU host that Bloodshot
@@ -128,7 +184,7 @@ bloodweave/
 │   ├── 01-preproduction.md      film.json contract, read-hold rule, filmcheck
 │   ├── 02-blood-for-films.md    Blood used by film and tool code
 │   ├── 03-stage-2d.md           2D stage: Scene, Painter, Stage, panels, text, layers, grade
-│   ├── 04-scene3d.md            3D film path map (upstream API)
+│   ├── 04-scene3d.md            3D film path: Scene3D API, measured results from film 2, limits
 │   ├── 05-sound.md              Track, cues, mastering, loops, audio QA, cue sync
 │   ├── 06-qa-delivery.md        verify → stills → render → qa, JSON fields, media kit, Windows notes
 │   ├── 07-long-form.md          acts, scenes, shots, read time, range renders, chaptered delivery
@@ -138,12 +194,18 @@ bloodweave/
 │   ├── main.blood               film source (namespace bloodshot.the_quiet_interval)
 │   ├── TREATMENT.md             creative treatment + measured facts
 │   └── out/                     local masters, WAV, QA JSON (git-ignored)
+├── films/amber-at-rest/
+│   ├── film.json                plan (3D film, cut on beat 4)
+│   ├── main.blood               film source (namespace bloodshot.amber_at_rest, Scene3D)
+│   ├── TREATMENT.md             creative treatment + measured 3D facts
+│   └── out/                     local master, WAV, QA JSON (git-ignored)
 ├── tools/
 │   ├── bloodweave               launcher (bash)
 │   ├── setup.sh                 engine setup helper (bash)
 │   ├── win/mkdir                Git Bash `mkdir -m` shim
 │   └── filmcheck/               Blood package: main.blood, filmcheck_tests.blood, package.blood
-└── docs/media/the-quiet-interval/   poster, contact-sheet, stills/, preview-720p.mp4, QA JSON
+├── docs/media/the-quiet-interval/   poster, contact-sheet, stills/, preview-720p.mp4, QA JSON
+└── docs/media/amber-at-rest/        poster, contact-sheet, stills/, preview-720p.mp4, QA JSON
 ```
 
 ---
@@ -187,25 +249,32 @@ Short version:
 
 ## Limits
 
-- **No human playback review.** Six frames decoded from the master were reviewed visually (stills
-  and contact sheet) and automated checks covered all 600 frames. No one watched the full 10 s with
-  sound; the user should play `preview-720p.mp4` before calling the mix and pacing final.
+- **No human playback review.** For each film six frames decoded from the master were reviewed
+  visually (stills and contact sheet), plus 960 × 540 test stills during look development and two
+  1:1 crops for the 3D film. Automated checks covered all frames of both films. No one watched
+  either film in full with sound; play the previews before calling the mix and pacing final.
 - **Platform.** Everything here was run on Windows 10 x64 with Git Bash. Linux and macOS paths
   follow the upstream Bloodshot setup docs and were not run on this machine. Bloodshot on Windows
   needs LLVM/Clang and the `tools/win/mkdir` shim; `tools/bloodweave` handles the shim.
 - **Upstream is moving.** Blood is pre-alpha and Bloodshot 0.1.0 promises no backward compatibility
   before 1.0. `tools/setup.sh` pins the commit this repo was built against. Newer `dev` commits
   may rename or change APIs.
-- **Film-level warnings.** Video QA passes with 4 frozen-span warnings because the typographic
-  layouts hold almost still between cuts. Audio QA passes all checks.
-- **Cut-sync detector.** `qa --sync WAV` detected 0 picture cuts on these soft dark-to-dark cuts;
-  cue sync is measured with `--cues`, which `bloodweave qa` runs from the plan's cut times (3/3,
-  delta 1.0 ms). The `--sync` run is kept out of the repo; reproduce it with the command in the
-  table above.
-- **2D demo only.** The 3D reference is a map of Bloodshot's 3D API taken from upstream docs and
-  source; no 3D film ships in this repo yet.
-- **Master size.** `out/final.mp4` is 20.3 MB and stays out of git; the tracked preview is 720p
-  (1.2 MB). The media kit was transcoded from the master with FFmpeg (libx264 CRF 17, AAC 160k).
+- **Film-level warnings.** Video QA passes with 4 frozen-span warnings on the 2D film (held
+  typographic layouts) and 1 on the 3D film (frames 89–119, the intended rest hold at the end).
+  Audio QA passes all 11 checks on both films.
+- **Cut-sync detector.** On the 2D film `qa --sync WAV` detected 0 picture cuts on the soft
+  dark-to-dark cuts, so its sync is measured with `--cues` (3/3, delta 1.0 ms). On the 3D film the
+  cut detector matched the single cut at frame 60 (offset −1.00 ms) and `--cues` matched the 2.0 s
+  cue (delta 1.0 ms). The 2D `--sync` run is not tracked; the 3D `qa-sync.json` is.
+- **3D demo scope.** Film 2 exercises the core `Scene3D` path on the Windows D3D12/wgpu host:
+  mesh builders, scalar clearcoat material, 50 mm lens, two area lights, constant environment,
+  in-path camera and object blur, 2D text overlay and `CinemaGrade`. Simulation, textures, HDRIs,
+  grain/`rolling_sphere`, glTF and Linux/macOS 3D hosts are not exercised. The CPU verifier audits
+  the text overlay and timeline only; it does not audit the 3D plate (its budget counters read 0
+  triangles), so plate quality relies on stills, crops and video QA.
+- **Master size.** `out/final.mp4` is 20.3 MB for the 2D film and 3.5 MB for the 3D film; both stay
+  out of git. The tracked previews are 720p (1.2 MB and 0.65 MB). Media kits were transcoded from
+  the masters with FFmpeg (libx264 CRF 17, AAC 160k).
 
 ---
 

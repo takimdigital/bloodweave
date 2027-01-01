@@ -1,0 +1,112 @@
+{
+  "slug": "amber-at-rest",
+  "title": "Amber, at Rest",
+  "logline": "A single glazed sphere holds its ground under one warm light while the camera arcs, then rolls into the cyan interval and comes to rest.",
+  "canvas": { "width_px": 1920, "height_px": 1080, "fps": 30, "duration_s": 4.0 },
+  "tempo": { "bpm": 120, "beats_per_bar": 4, "beats": 8 },
+  "palette": {
+    "ink": "#0B1117",
+    "paper": "#F2E9D8",
+    "amber": "#FFB454",
+    "cyan": "#5AD1E6",
+    "meaning": "amber is the sphere (the weight), cyan is the floor interval it comes to rest in, paper is the voice."
+  },
+  "acts": [
+    {
+      "id": "act-1",
+      "title": "The Weight",
+      "start_s": 0.0,
+      "end_s": 2.0,
+      "job": "Show one amber sphere in a dark studio and let the camera reveal its volume and shadow."
+    },
+    {
+      "id": "act-2",
+      "title": "The Rest",
+      "start_s": 2.0,
+      "end_s": 4.0,
+      "job": "Let the sphere roll into the cyan interval, stop on the beat, and name the film."
+    }
+  ],
+  "scenes": [
+    {
+      "id": "weight",
+      "title": "The Sphere",
+      "act": "act-1",
+      "shots": [1, 1],
+      "start_s": 0.0,
+      "end_s": 2.0,
+      "world": "A dark blue-grey cyclorama sweep lit by a warm key from front left and a cool rim from back right",
+      "summary": "An amber glaze sphere rests left of centre; the camera arcs right and rises; only corner labels sit over the plate."
+    },
+    {
+      "id": "rest",
+      "title": "The Interval",
+      "act": "act-2",
+      "shots": [2, 2],
+      "start_s": 2.0,
+      "end_s": 4.0,
+      "world": "The same sweep, now with a cyan disc on the floor at the resting point",
+      "summary": "The camera settles high and wide; the sphere rolls to the centre of the cyan disc, stops at beat 6, and the title block rises over the dark upper third."
+    }
+  ],
+  "shots": [
+    {
+      "id": 1,
+      "title": "The Weight",
+      "start_s": 0.0,
+      "end_s": 2.0,
+      "start_beat": 0,
+      "end_beat": 4,
+      "camera": "One 50 mm lens on a full-frame 24 mm sensor, f/4; the camera arcs 30 degrees right and rises from 0.62 m to 0.86 m while pushing in 0.10 m; 180-degree in-path shutter",
+      "lighting": "Warm area key from front left (1.6 x 1.3 m), cool blue rim from back right (0.8 x 1.2 m), deep blue-grey cyclorama, linear exposure 1.15",
+      "story": "A single amber sphere holds the frame to the left of a cyan floor disc while the camera moves; its weight is shown by the soft shadow it throws.",
+      "seen": "A glossy amber sphere sits near the centre of a dark blue-grey studio sweep; a soft shadow falls back and to the right; the camera slowly arcs right and lifts; small mono labels sit in the dark top band; no large type.",
+      "hero_s": 1.0,
+      "text": [
+        { "text": "01 / THE WEIGHT", "size_pt": 13, "reveal_s": 0.0 },
+        { "text": "120 BPM / 8 BEATS", "size_pt": 13, "reveal_s": 0.0 },
+        { "text": "AMBER, AT REST", "size_pt": 12, "reveal_s": 0.0 },
+        { "text": "01 / 02", "size_pt": 12, "reveal_s": 0.0 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "The Rest",
+      "start_s": 2.0,
+      "end_s": 4.0,
+      "start_beat": 4,
+      "end_beat": 8,
+      "camera": "The same 50 mm lens at f/4; a high wide camera settles from 1.26 m to 1.16 m and drifts right, leaving the upper third dark for type; 180-degree in-path shutter",
+      "lighting": "Same warm key and cool rim; a cyan floor disc marks the resting point",
+      "story": "On the cut the sphere rolls from the left into the cyan interval and comes to rest on beat 6; the title takes the dark upper third.",
+      "seen": "The camera sits high and wide over the sweep; the amber sphere rolls into the centre of a cyan floor disc and stops at 3.0 s, then holds; centred type in the upper third reads A STUDY IN ONE LIGHT over AMBER, AT REST over one light. one weight. at rest.",
+      "hero_s": 3.4,
+      "text": [
+        { "text": "02 / THE REST", "size_pt": 13, "reveal_s": 0.0 },
+        { "text": "120 BPM / 8 BEATS", "size_pt": 13, "reveal_s": 0.0 },
+        { "text": "A STUDY IN ONE LIGHT", "size_pt": 14, "reveal_s": 0.0 },
+        { "text": "AMBER, AT REST", "size_pt": 64, "reveal_s": 0.0 },
+        { "text": "one light. one weight. at rest.", "size_pt": 22, "reveal_s": 0.0 },
+        { "text": "A BLOODWEAVE 3D FILM", "size_pt": 12, "reveal_s": 0.0 },
+        { "text": "02 / 02", "size_pt": 12, "reveal_s": 0.0 }
+      ]
+    }
+  ],
+  "audio": {
+    "bpm": 120,
+    "target_lufs": -19.0,
+    "true_peak_dbtp": -2.0,
+    "mastering": "bloodshot audio.sfx.Track.master_clean, no room tone, silence elsewhere; the film opens in silence so the first strike is beat 1 and beat 8 is silent",
+    "cues": [
+      { "t_s": 0.5, "kind": "tick", "note": "first strike, beat 1" },
+      { "t_s": 1.0, "kind": "tick" },
+      { "t_s": 1.5, "kind": "tick" },
+      { "t_s": 2.0, "kind": "tick", "accent": true, "note": "cut: The Rest, bar tick" },
+      { "t_s": 2.0, "kind": "riser", "accent": true },
+      { "t_s": 2.0, "kind": "impact", "accent": true },
+      { "t_s": 2.5, "kind": "tick" },
+      { "t_s": 3.0, "kind": "tick", "accent": true, "note": "the sphere comes to rest, beat 6" },
+      { "t_s": 3.5, "kind": "tick", "note": "last strike, beat 7; beat 8 is silence at the end" }
+    ]
+  }
+}

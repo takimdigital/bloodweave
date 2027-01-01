@@ -1,0 +1,233 @@
+/// Amber, at Rest. A glazed amber sphere holds a dark studio sweep while the camera arcs; on the
+/// cut it rolls into a cyan floor disc and comes to rest. 4 s, 30 fps, 1920x1080 (960x540 pt at 2x),
+/// 120 BPM, two shots. 3D path: Scene3D plate, in-path camera and sphere motion blur, two area
+/// lights, one 50 mm lens; type is a 2D overlay above the plate.
+namespace bloodshot.amber_at_rest
+
+priv const BPM: f64 = 120.0
+priv const DURATION_NS: u64 = 4_000_000_000u64
+priv const CUT_NS: u64 = 2_000_000_000u64
+priv const CUT_S: f32 = 2.0
+priv const ROLL_START_S: f32 = 2.0
+priv const ROLL_END_S: f32 = 3.0
+priv const R: f32 = 0.36
+priv const FLOOR_Y: f32 = 0.0008
+priv const START_X: f32 = -0.46
+priv const REST_X: f32 = 0.16
+
+priv const PAPER: ui.Color = ui.Color.srgb(242u8, 233u8, 216u8, 1.0)
+priv const AMBER: ui.Color = ui.Color.srgb(255u8, 180u8, 84u8, 1.0)
+priv const CYAN: ui.Color = ui.Color.srgb(90u8, 209u8, 230u8, 1.0)
+priv const MUTED: ui.Color = ui.Color.srgb(152u8, 162u8, 170u8, 1.0)
+priv const PLATE_GROUND: ui.Color = ui.Color.srgb(20u8, 26u8, 33u8, 1.0)
+
+priv fn clock() -> bloodshot.BeatGrid { bloodshot.BeatGrid.new(BPM) }
+priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+
+@derive(Copy)
+priv struct Sheet {
+    priv top_w: f32
+    priv count_w: f32
+    priv kicker_w: f32
+    priv title_w: f32
+    priv sub_w: f32
+    priv sweep: bloodshot.MeshId
+    priv ball: bloodshot.MeshId
+    priv mark: bloodshot.MeshId
+    priv card: bloodshot.MeshId
+}
+
+priv fn ease_cam(u: f32) -> f32 {
+    bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.38, y1: 0.0, x2: 0.21, y2: 1.0 }, ui.clamp01(u))
+}
+
+/// One 50 mm full-frame lens. Shot 1 arcs right and lifts toward the sphere; shot 2 settles high
+/// and wide, leaving the upper third dark for the title block.
+priv fn camera(t: f32) -> bloodshot.Camera3D {
+    if t < CUT_S {
+        let u = ease_cam(t / CUT_S)
+        let eye = v(-1.28 + 1.02 * u, 0.62 + 0.24 * u, 2.48 - 0.10 * u)
+        let aim = v(-0.36 + 0.16 * u, 0.34 + 0.02 * u, 0.0)
+        bloodshot.Camera3D.photograph(eye, aim, aim.sub(eye).length() - 0.10, 0.024, 0.050, 4.0)
+    } else {
+        let u = ease_cam((t - CUT_S) / 2.0)
+        let eye = v(-0.34 + 0.44 * u, 1.26 - 0.10 * u, 3.34 - 0.14 * u)
+        let aim = v(0.08 + 0.06 * u, 0.64, 0.0)
+        bloodshot.Camera3D.photograph(eye, aim, aim.sub(eye).length() - 0.10, 0.024, 0.050, 4.0)
+    }
+}
+
+/// The sphere is still in shot 1, rolls from START_X to REST_X on beats 4 to 6 (2.0 to 3.0 s)
+/// with a smooth start and stop, then holds.
+priv fn ball_center(t: f32) -> bloodshot.V3 {
+    let u = ui.clamp01((t - ROLL_START_S) / (ROLL_END_S - ROLL_START_S))
+    let e = u * u * (3.0 - 2.0 * u)
+    v(START_X + (REST_X - START_X) * e, FLOOR_Y + R, 0.0)
+}
+
+priv fn expose(r: Sheet, mut s: bloodshot.Scene3D, open: bloodshot.Camera3D, close: bloodshot.Camera3D, t0: f32, t1: f32) {
+    s.begin_shutter(open, close, bloodshot.Trace3D {
+        spp: 32u32, bounces: 3u32, sample_key: .Some(96u64)
+        denoise_passes: 3u32, coverage_filter: 0.62
+        environment: v(0.030, 0.036, 0.045), exposure: 1.15
+    })
+    s.instance(r.sweep, bloodshot.Transform3D {}, bloodshot.Material3D {
+        albedo: v(0.030, 0.040, 0.058), roughness: 0.66
+    })
+    // The cyan floor disc is the interval the sphere comes to rest in.
+    s.instance(r.mark, bloodshot.Transform3D.at(v(REST_X, FLOOR_Y, 0.0)), bloodshot.Material3D {
+        albedo: bloodshot.V3.srgb(64u8, 128u8, 148u8), roughness: 0.50
+    })
+    // The amber glaze: pigmented base under a clear coat.
+    let glaze = bloodshot.Material3D {
+        albedo: bloodshot.V3.srgb(214u8, 104u8, 28u8), roughness: 0.28, base_ior: 1.46
+        clearcoat: 0.70, coat_roughness: 0.07, coat_ior: 1.5
+    }
+    // In-path motion blur: pose at shutter open and at shutter close.
+    s.moving_instance_trs(r.ball, bloodshot.Transform3D.at(ball_center(t0)), bloodshot.Transform3D.at(ball_center(t1)), glaze)
+    let up = v(0.0, 1.0, 0.0)
+    let target = v(0.0, 0.36, 0.0)
+    // Warm key from front left, cool rim from back right.
+    s.area_light(r.card, v(-2.05, 2.30, 1.85), target, up, 1.6, 1.3, v(210.0, 165.0, 112.0))
+    s.area_light(r.card, v(1.45, 1.35, -1.55), target, up, 0.8, 1.2, v(64.0, 106.0, 172.0))
+}
+
+priv fn draw_overlay(r: Sheet, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t_ns: u64) {
+    if t_ns < CUT_NS {
+        bloodshot.draw_text(mut v, mut stage, "kicker", "01 / THE WEIGHT", bloodshot.TextSpec {
+            x: 96.0, y: 58.0, size_pt: 13.0, face: ui.FACE_MONO, ink: CYAN
+        })
+        bloodshot.draw_text(mut v, mut stage, "top", "120 BPM / 8 BEATS", bloodshot.TextSpec {
+            x: 864.0 - r.top_w, y: 58.0, size_pt: 13.0, face: ui.FACE_MONO, ink: MUTED
+        })
+        bloodshot.draw_text(mut v, mut stage, "foot", "AMBER, AT REST", bloodshot.TextSpec {
+            x: 96.0, y: 80.0, size_pt: 12.0, face: ui.FACE_MONO, ink: MUTED
+        })
+        bloodshot.draw_text(mut v, mut stage, "count", "01 / 02", bloodshot.TextSpec {
+            x: 864.0 - r.count_w, y: 80.0, size_pt: 12.0, face: ui.FACE_MONO, ink: MUTED
+        })
+    } else {
+        bloodshot.draw_text(mut v, mut stage, "kicker2", "02 / THE REST", bloodshot.TextSpec {
+            x: 96.0, y: 58.0, size_pt: 13.0, face: ui.FACE_MONO, ink: CYAN
+        })
+        bloodshot.draw_text(mut v, mut stage, "top2", "120 BPM / 8 BEATS", bloodshot.TextSpec {
+            x: 864.0 - r.top_w, y: 58.0, size_pt: 13.0, face: ui.FACE_MONO, ink: MUTED
+        })
+        bloodshot.draw_text(mut v, mut stage, "title_kicker", "A STUDY IN ONE LIGHT", bloodshot.TextSpec {
+            x: 480.0 - r.kicker_w * 0.5, y: 82.0, size_pt: 14.0, face: ui.FACE_MONO, ink: AMBER
+        })
+        bloodshot.draw_text(mut v, mut stage, "title", "AMBER, AT REST", bloodshot.TextSpec {
+            x: 480.0 - r.title_w * 0.5, y: 104.0, size_pt: 64.0, face: ui.FACE_SEMIBOLD, ink: PAPER
+        })
+        bloodshot.draw_text(mut v, mut stage, "subline", "one light. one weight. at rest.", bloodshot.TextSpec {
+            x: 480.0 - r.sub_w * 0.5, y: 180.0, size_pt: 22.0, face: ui.FACE_REGULAR, ink: MUTED
+        })
+        bloodshot.draw_text(mut v, mut stage, "foot2", "A BLOODWEAVE 3D FILM", bloodshot.TextSpec {
+            x: 96.0, y: 80.0, size_pt: 12.0, face: ui.FACE_MONO, ink: MUTED
+        })
+        bloodshot.draw_text(mut v, mut stage, "count2", "02 / 02", bloodshot.TextSpec {
+            x: 864.0 - r.count_w, y: 80.0, size_pt: 12.0, face: ui.FACE_MONO, ink: MUTED
+        })
+    }
+}
+
+impl bloodshot.Painter for Sheet {
+    fn draw(r: Sheet, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("still life", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            let t_ns = sample.t_ns
+            let t = bloodshot.secs(t_ns)
+            let t_close = t + stage.shutter_s
+            expose(r, mut stage.scene3d, camera(t), camera(t_close), t, t_close)
+            // Declared plate tone behind the type, for the contrast audit.
+            stage.plate_ground_full(PLATE_GROUND)
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+                log_contrast: 1.03, bloom_threshold: 1.45, bloom_intensity: 0.042
+                bloom_radius_px: 18.0, vignette: 0.16
+            })
+            draw_overlay(r, mut v, mut stage, t_ns)
+        }
+    }
+}
+
+priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Sheet> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let rig = Sheet {
+        top_w: bloodshot.exact_advance("120 BPM / 8 BEATS", 13.0, ui.FACE_MONO)
+        count_w: bloodshot.exact_advance("01 / 02", 12.0, ui.FACE_MONO)
+        kicker_w: bloodshot.exact_advance("A STUDY IN ONE LIGHT", 14.0, ui.FACE_MONO)
+        title_w: bloodshot.exact_advance("AMBER, AT REST", 64.0, ui.FACE_SEMIBOLD)
+        sub_w: bloodshot.exact_advance("one light. one weight. at rest.", 22.0, ui.FACE_REGULAR)
+        sweep: g.add(bloodshot.Mesh3D.cyclorama(40.0, 12.0, -7.5, 4.0, 14.0))
+        ball: g.add(bloodshot.Mesh3D.sphere(R, 2u64))
+        mark: g.add(bloodshot.Mesh3D.disc(0.52, 96u64))
+        card: g.add(bloodshot.Mesh3D.panel())
+    }
+    let g0 = clock()
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("The Weight")
+    seq.seek(CUT_NS)
+    let _ = seq.beat("The Rest")
+    seq.seek(DURATION_NS)
+    let clips: Vec<bloodshot.AudioClip> = match path {
+        .Some(wav) => {
+            // Silence opens the film; the first strike is beat 1 (0.5 s). Beat 8 is silent too.
+            let track = audio.sfx.Track.new(DURATION_NS, 48000u32)
+            for i in 1..=7u64 {
+                let hz = if i == 4u64 { 880.0 } else if i == 6u64 { 660.0 } else { 440.0 }
+                let lvl: f32 = if i == 4u64 { -15.0 } else if i == 6u64 { -17.0 } else { -23.0 }
+                let pan: f32 = -0.25 + 0.5 * (i.to_f32() / 8.0)
+                track.add_harmonic_tick(g0.beat_s(i), hz, pan, lvl)
+            }
+            track.add_anticipation_riser(g0.beat_s(4), 0.40, -28.0)
+            track.add_cinema_impact(g0.beat_s(4), 0.78, -19.0)
+            bloodshot.write_wav_i16(wav, track.master_clean(-19.0, -2.0))?
+            [bloodshot.AudioClip.single(wav)]
+        }
+        .None => []
+    }
+    bloodshot.Scene<Sheet> {
+        title: "Amber, at Rest"
+        duration_ns: DURATION_NS
+        tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(30u32), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: rig
+        geometry: move g
+        cuts: [CUT_NS]
+        auto_glide: true
+        audio: clips
+    }
+}
+
+/// Amber, at Rest with its default inputs, for tools that need a Scene value.
+pub fn amber_at_rest_scene() -> bloodshot.Scene<Sheet> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    build_scene(.Some("target/amber_at_rest.wav"))?
+}
+
+/// Run Amber, at Rest with explicit film CLI arguments. The synthesized WAV goes to a temp file
+/// only when the requested command uses audio, so silent stills skip the score.
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if !opts.uses_audio() {
+            return bloodshot.run_scene_cli(build_scene(.None)?, opts)
+        }
+        let tmp_dir = std.sys.temp_dir()
+        let (pid, nonce) = std.sys.Fs.temp_seed("amber-at-rest")
+        let wav = std.path.join_in(std.path.host_flavor(), tmp_dir, "bloodshot-amber-at-rest-${pid}-${nonce}.wav")
+        defer { std.sys.Fs.remove(wav) ?? () }
+        bloodshot.run_scene_cli(build_scene(.Some(wav.clone()))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("Amber, at Rest: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

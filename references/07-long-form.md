@@ -1,6 +1,6 @@
 # 07 · Long form
 
-The demo film is 10 seconds. The plan contract and the engine both scale to long films (minutes),
+The 2D demo film is 10 seconds and the 3D demo is 4 seconds. The plan contract and the engine both scale to long films (minutes),
 but a long film needs more structure in the plan and a more careful rendering plan. This reference
 describes how to structure one and what is and is not proven in this repo.
 

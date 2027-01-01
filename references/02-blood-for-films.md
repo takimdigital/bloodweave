@@ -258,7 +258,8 @@ This pattern comes from Bloodshot's `skills/bloodshot/examples/copper_relay.bloo
 gives the film Bloodshot's standard CLI (`--stills`, `--at`, `--audio-out`, `--lint`, `-o`, …);
 `run_scene_cli` does the work. Silent commands skip the WAV because `opts.uses_audio()` is false.
 Read `copper_relay.blood` in the engine checkout for the full version, and
-`films/the-quiet-interval/main.blood` in this repo for the 2D film version.
+`films/the-quiet-interval/main.blood` in this repo for the 2D film version, and
+`films/amber-at-rest/main.blood` for the 3D (`Scene3D`) version.
 
 ## 8. Compiler messages met while building this repo
 

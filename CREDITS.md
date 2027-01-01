@@ -14,6 +14,7 @@ on two upstream projects and on the earlier CineWeave skill. All three are MIT l
 - The `film.json` plan contract and its validator, `tools/filmcheck`, written in Blood with `std.json`.
 - The `tools/bloodweave` launcher that syncs a film into a Bloodshot checkout and drives the engine commands.
 - The demo film **The Quiet Interval** (`films/the-quiet-interval/main.blood`, `film.json`, `TREATMENT.md`).
+- The 3D demo film **Amber, at Rest** (`films/amber-at-rest/main.blood`, `film.json`, `TREATMENT.md`).
 - The reference documents in `references/`.
 
 BloodWeave does not vendor Blood or Bloodshot source. `tools/setup.sh` clones Bloodshot from its

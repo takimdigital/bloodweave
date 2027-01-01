@@ -23,7 +23,8 @@ engine always builds the current source. `./tools/bloodweave qa <slug>` runs fou
 
 ## 2. Plan gate (`filmcheck`)
 
-Covered in reference 01. Demo result: 4 shots, 2 scenes, 3 cuts, 209 checks, 0 findings. The
+Covered in reference 01. Demo results: 2D film — 4 shots, 2 scenes, 3 cuts, 209 checks, 0 findings;
+3D film — 2 shots, 2 scenes, 1 cut, 133 checks, 0 findings (`--cuts` prints `2.0`). The
 checker's 9 tests run in the Blood VM: `cd tools/filmcheck && blood test --engine vm`.
 
 ## 3. Verifier gate
@@ -49,6 +50,14 @@ CLEAN (600 frames, 0 findings, 72 ms)
 The first demo run had 11 findings (1 pop-in, 10 jiggle). Both causes and fixes are in
 [`TREATMENT.md`](../films/the-quiet-interval/TREATMENT.md). Reach CLEAN before rendering.
 
+3D film (Amber, at Rest): build once, then `CLEAN (120 frames, 0 findings, 22 ms)`; `--lint --json
+--from f0 --to f30` clean in 21 ms. The 3D film reported 0 findings, 0 warnings and 0 in every
+defect family on its first build. Its `audit` counters read `min_font_pt: 12.0` and
+`peak_tris: 0`, `peak_quads: 0`, `peak_strokes: 0`, `peak_shader_rects: 0`, with
+`max_shutter_step_px: 0.0` and `max_frame_step_px: 0.0`: the verifier audits the text overlay and
+timeline, **not** the 3D plate. Plate quality and in-path motion rest on stills, 1:1 crops and
+video QA.
+
 `./scripts/bloodshot verify <film> --json`, `./scripts/bloodshot inspect <film> f34` (layout JSON),
 `./scripts/bloodshot scout <film>` and `./target/<film> --lint --json` are the upstream inspection
 tools for digging into a finding.
@@ -62,10 +71,15 @@ tools for digging into a finding.
 ```
 
 - Pick the plan's `hero_s` frames plus the first and last frame of each shot when in doubt. The
-  demo review used frames 108, 258, 336, 464 and 540 (plus f54 for the contact sheet).
+  2D review used frames 108, 258, 336, 464 and 540 (plus f54 for the contact sheet).
 - Check: display text matches the plan's `text` lines; centred lines sit centred; margins hold
   (96 pt left/right); muted text is readable on ink; the palette matches the treatment; the
   composition has one focus per shot.
+- 3D film review: five 960 × 540 1× stills during look development (f15, f52, f79, f105 and
+  earlier drafts), then six master frames (f30, f52, f60, f75, f99, f119) and 1:1 crops of f30 and
+  f90. For 3D, check label contrast on the **real** plate (the contrast audit measures the type
+  against the declared `plate_ground_full` colour, not the rendered pixels), give large type air
+  above the subject, and inspect 1:1 crops for path-tracing speckle before the full render.
 - The engine can also render beat and midpoint stills:
   `./tools/bloodweave beats the-quiet-interval` (uses `scripts/bloodshot beats`).
 
@@ -77,9 +91,15 @@ tools for digging into a finding.
 ```
 
 - `--preset print` keeps the authored canvas and shutter and encodes high-quality H.264 for dark
-  gradients. Demo master: 600 frames, 1920×1080 @ 60 fps, 8 shutter taps, Hann 180°, dedup 0/600,
+  gradients. 2D master: 600 frames, 1920×1080 @ 60 fps, 8 shutter taps, Hann 180°, dedup 0/600,
   **51.3 s** (~11.6 fps), 20,297,624 bytes, 16.2 Mb/s, H.264 + AAC 48 kHz stereo, 10.000 s. A
   60-frame range rendered in 4.6 s (~12.9 fps).
+- 3D master (`render amber-at-rest`): 120 frames, 1920×1080 @ 30 fps, **104.6 s** (~1.1 fps),
+  dedup 0/120, `blur auto/hann 180deg (subframes 120, avg 1.0x)` — one trace per frame with
+  in-path blur, 3,475,654 bytes, ~7.0 Mb/s, H.264 + AAC 48 kHz stereo, 4.000 s. Trace settings in
+  the film: spp 32, bounces 3, denoise passes 3, 4 meshes, 2 area lights. An earlier run at
+  spp 16 / denoise 2 took 59.0 s (~2.0 fps) but showed mild speckle in 1:1 crops. Render time
+  scales with samples per pixel, not with shutter taps.
 - `--from fA --to fB` end is exclusive. Ranges are the fastest way to check motion and audio on a
   section before the full render.
 - Upstream modes not used here: `--draft` (960×540, 30 fps, 1 tap, no audio) and `--previs`
@@ -112,6 +132,11 @@ Demo frozen spans: frames 0–149 (max MAD 0.00017), 160–299 (0.00048), 303–
 which is a small part of the frame. The film still passes. If a frozen warning is not intended, add
 slow motion or shorten the hold.
 
+3D film values: `passed: true`, 1920 × 1080, 30.0 fps, 120 frames, peak general flashes 2/s, red
+1/s, violations 0, warnings 0, black head/tail 0, `warning_count: 1` with one frozen span on
+frames 89–119 (31 frames, max MAD 0.00046) — the sphere, camera and type are at rest from 3.0 s.
+That hold is the point of the film; the gate passes.
+
 ## 7. Audio QA and cue sync
 
 Covered in reference 05. Demo:
@@ -123,6 +148,16 @@ Covered in reference 05. Demo:
   `passed: true`, 3/3 cues matched, delta 1.0 ms, frames 150 / 300 / 450.
 - `qa --video out/final.mp4 --sync out/audio.wav --json` → `passed: true` but `cuts: 0`,
   `matched: 0`: the cut detector found no hard picture cut. Say so; do not present it as sync proof.
+
+3D film (Amber, at Rest):
+
+- `qa --audio out/audio.wav --json` → `passed: true`, integrated −19.03 LUFS, true peak −2.10 dBTP,
+  LRA 0.01 LU, RMS −22.41 dBFS, clicks 0, clipped 0, edges quiet, 11/11 checks true.
+- `./tools/bloodweave qa amber-at-rest` derives the cue `2.0` from the plan → `passed: true`, 1/1
+  cue matched, delta 1.0 ms, video frame 60 (luma delta 0.0501), audio onset 2.001 s.
+- `qa --video out/final.mp4 --sync out/audio.wav --json` → `passed: true`, `cuts: 1`,
+  `matched: 1`, median offset −1.00 ms (worst frame 60, cut 2.0000 s, onset 2.0010 s). The 3D
+  film has a bright-frame cut the detector can see; its `qa-sync.json` is tracked.
 
 ## 8. Media kit
 
@@ -138,6 +173,12 @@ Tracked in `docs/media/<slug>/` (the master itself stays out of git):
 | `qa-video.json` | `./scripts/bloodshot qa --video out/final.mp4 --json` |
 | `qa-audio.json` | `./scripts/bloodshot qa --audio out/audio.wav --json` |
 | `qa-cues.json` | `./tools/bloodweave qa <slug>` (runs `qa --video … --audio … --cues "2.5,5.0,7.5" --json` with cut times from `film.json`) |
+
+3D film media kit (`docs/media/amber-at-rest/`): `poster.jpg` 1920 × 1080 (q 3) of f99; contact
+sheet six master frames (f30, f52, f60, f75, f99, f119) tiled 3×2 at 640 × 360; the same six
+stills at 1920 × 1080; `preview-720p.mp4` 1280 × 720, libx264 CRF 17, AAC 160k → 653,371 bytes;
+`verify.json`; `qa-video.json`; `qa-audio.json`; `qa-sync.json` (1 cut matched, −1.00 ms);
+`qa-cues.json` (1/1, 1.0 ms).
 
 Keep `films/<slug>/out/` in `.gitignore` (masters, WAV, QA working files, test ranges).
 

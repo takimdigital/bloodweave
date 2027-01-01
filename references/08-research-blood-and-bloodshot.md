@@ -150,6 +150,14 @@ Measurements:
 | `verify copper_relay` (engine's own 150-frame 120 BPM 2D film) | built `bloodshot.copper_relay.main`; `CLEAN (150 frames, 0 findings, 1 warnings, 19 ms)` — the warning: frozen grain (`with_grain_frame` not used in that example) |
 | `verify the_quiet_interval` (600 frames) | `CLEAN (600 frames, 0 findings, 72 ms)`; first build of a new film takes longer (compile + link) |
 | Stills at 960×540 (`--size 960x540 --scale 1`, 1×) | 5 frames: engine open 0.48 s, total 1.40 s; per-frame read 19–33 ms after the first (first 705 ms); PNG write 14–17 ms each |
+| `verify celadon` (engine's own 3D study, 120 frames) | build ~20 s; `CLEAN (120 frames, 0 findings, 2 ms)` |
+| Celadon still (`--at f30 --size 960x540 --scale 1 --json`; spp 48, bounces 5, denoise 3) | rendered on the D3D12/wgpu host: engine open 0.47 s, trace + read 3.80 s, elapsed 4.33 s; 4 meshes, 10,111 vertices, 19,110 triangles |
+| `verify amber_at_rest` (3D demo, 120 frames) | `CLEAN (120 frames, 0 findings, 21–22 ms)`; `--lint --json --from f0 --to f30` clean, 30 frames, 21 ms |
+| 3D test stills (960 × 540, 1×, spp 16, denoise 2) | 4 frames in 8.4 s including build (~1.3 s per frame after open) |
+| 3D render, first pass (1080p30, spp 16, denoise 2) | 120 frames in 59.0 s (~2.0 fps), dedup 0/120, 1 trace per frame |
+| 3D render, final (`--preset print`; 1080p30, spp 32, denoise 3) | 120 frames in 104.6 s (~1.1 fps); master 3,475,654 bytes, ~7.0 Mb/s; H.264 + AAC 48 kHz stereo, 4.000 s |
+| `qa` on the 3D film | video passed (1 frozen-span warning, frames 89–119); audio passed 11/11 (−19.03 LUFS, −2.10 dBTP); sync: 1 cut matched, −1.00 ms; cue sync 1/1, 1.0 ms |
+| `filmcheck` on the 3D plan | PASS: 2 shots, 2 scenes, 1 cut, 133 checks, 0 findings; `--cuts` prints `2.0` |
 | First render after edits | D3D12/wgpu + FFmpeg sink works on Windows |
 | 60-frame range render (1.0 s) | 60 frames in 4.64 s, ~12.9 fps (1080p60, 8 taps), H.264 + AAC 48 kHz stereo |
 | 600-frame full render (`--preset print`) | 600 frames in 51.3 s, ~11.6 fps, 8 shutter taps Hann 180°, dedup 0/600; 20,297,624 bytes |
@@ -172,10 +180,19 @@ Bloodshot's 2D stage (`ui.View`, `Stage`, `draw_panel`, `draw_text`, `layer_begi
 `auto_glide`, `FilmParams` CLI harness, `verify`, `render`, `qa`, `stills`, `beats` (beat stills;
 the demo's media stills were taken from the rendered master with FFmpeg instead).
 
-Left out for now: the 3D path (`Scene3D`, `Mesh3D`, `Trace3D`, lights, cameras, glTF), simulation
-and liquids, tracking and the footage CLI, the project render CLI, `Score`/`MixGraph` music and
-voice tools, loops, OIDN denoise, AOVs, remote render farm, 1× layout renders, `--draft`/`--previs`
-modes, and macOS/Linux hosts. The references map these; none of them is measured in this repo.
+Used on the 3D path (film 2, `amber-at-rest`): `Geometry3D.add`, `Mesh3D.cyclorama`, `sphere`,
+`disc` and `panel`, scalar `Material3D` with clearcoat, `Camera3D.photograph`, `Transform3D.at`,
+`Scene3D.begin_shutter`, `instance`, `moving_instance_trs` and `area_light`, `Trace3D` (`spp`,
+`bounces`, `sample_key`, `denoise_passes`, `coverage_filter`, `environment`, `exposure`),
+`CanvasSpec` with `bloodshot.Fps(30u32)`, `CinemaGrade`, `stage.plate_ground_full`, 2D text
+over the plate, and the same `FilmParams` / `run_scene_cli` harness as the 2D film.
+
+Left out for now (still unmeasured in this repo): simulation and liquids, `rolling_sphere` and
+grain materials, textures and `Tex2D`, HDRIs and `Environment3D`, silk/bounce-card/joint/spot
+lights, SDF sculpting and booleans, glTF import/export, volumes and fog, AOVs, OIDN denoise
+(macOS arm64 only), remote render farm, tracking and the footage CLI, the project render CLI,
+`Score`/`MixGraph` music and voice tools, loops, `--draft`/`--previs` modes, and macOS/Linux
+hosts.
 
 ## 6. Gotchas worth remembering
 
@@ -192,6 +209,17 @@ modes, and macOS/Linux hosts. The references map these; none of them is measured
 - **Frozen spans are warnings.** Static typographic holds trigger them; they do not fail the
   picture gate.
 - **Verifier findings are cheap to fix early.** Run `verify` after every change to `draw`.
+- **Type contrast over 3D uses a declared ground.** `plate_ground_full` sets the tone behind
+the text; the verifier does not sample the rendered plate. Labels over the bright cyan disc on
+the 3D film passed the audit but were hard to read in the still. Keep type on the dark sweep and
+check real stills.
+- **The 3D plate is outside the CPU verification.** Audit counters read 0 triangles and step
+metrics read 0.0 on the 3D film. Budget 3D render time by samples: 120 frames at 1080p30 took
+59.0 s at spp 16 / 2 denoise passes and 104.6 s at spp 32 / 3 denoise passes. Raise samples when
+1:1 crops show speckle.
+- **3D is one outer tap.** Use `begin_shutter(open, close)` for the camera and
+`moving_instance_trs` for moving objects; the render log shows `subframes 120, avg 1.0x`. Guard
+the camera at cuts so a shutter window never straddles two shots.
 
 ## 7. Where to read more
 

@@ -192,7 +192,8 @@ two 2.0 s shots, cut at beat 4 = 2.0 s).
 }
 ```
 
-For acts, scenes and a palette in context, read `films/the-quiet-interval/film.json`.
+For acts, scenes and a palette in context, read `films/the-quiet-interval/film.json` (2D) or
+`films/amber-at-rest/film.json` (3D, one cut, 133 checks).
 
 ## 4. Running `filmcheck`
 
