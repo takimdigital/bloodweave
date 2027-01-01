@@ -1,0 +1,20 @@
+# built tools and drafts
+target/
+*.exe
+*.pdb
+*.obj
+*.o
+tools/filmcheck/filmcheck
+tools/filmcheck/filmcheck.exe
+
+# film outputs: masters, WAVs, stills and QA JSON stay local; shared previews live in docs/media/
+films/*/out/
+
+# engine checkout if placed inside this repo
+bloodshot/
+bloodshot-*/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,389 @@
+/// filmcheck: compile-free plan checker for a BloodWeave film.
+///
+/// Reads `films/<slug>/film.json` and checks the plan contract written in
+/// `references/01-preproduction.md`: canvas and frame math, shots that cut on whole beats and tile
+/// the timeline, a readable hold for every display line of 22 pt or more, scene and act coverage,
+/// and an audio plan (cue kinds, cut cues, quiet file edges, loudness range). It is written in
+/// Blood with `std.json`; it does not need Bloodshot, a GPU or a compiler backend.
+namespace filmcheck
+
+@derive(std.Json)
+pub struct Palette {
+    pub ink: str = ""
+    pub paper: str = ""
+    pub amber: str = ""
+    pub cyan: str = ""
+    pub meaning: str = ""
+}
+
+@derive(std.Json)
+pub struct Canvas {
+    pub width_px: f64,
+    pub height_px: f64,
+    pub fps: f64,
+    pub duration_s: f64,
+}
+
+@derive(std.Json)
+pub struct Tempo {
+    pub bpm: f64,
+    pub beats_per_bar: f64,
+    pub beats: f64,
+}
+
+@derive(std.Json)
+pub struct Act {
+    pub id: str,
+    pub title: str,
+    pub start_s: f64,
+    pub end_s: f64,
+    pub job: str,
+}
+
+@derive(std.Json)
+pub struct Scene {
+    pub id: str,
+    pub title: str,
+    pub act: str,
+    pub shots: Vec<u64>,
+    pub start_s: f64,
+    pub end_s: f64,
+    pub world: str,
+    pub summary: str,
+}
+
+@derive(std.Json)
+pub struct TextLine {
+    pub text: str,
+    pub size_pt: f64,
+    pub reveal_s: f64,
+}
+
+@derive(std.Json)
+pub struct Shot {
+    pub id: u64,
+    pub title: str,
+    pub start_s: f64,
+    pub end_s: f64,
+    pub start_beat: f64,
+    pub end_beat: f64,
+    pub camera: str,
+    pub lighting: str,
+    pub story: str,
+    pub seen: str,
+    pub hero_s: f64,
+    pub text: Vec<TextLine>,
+}
+
+@derive(std.Json)
+pub struct Cue {
+    pub t_s: f64,
+    pub kind: str,
+    pub accent: bool = false,
+    pub note: Option<str>,
+}
+
+@derive(std.Json)
+pub struct Audio {
+    pub bpm: f64,
+    pub target_lufs: f64,
+    pub true_peak_dbtp: f64,
+    pub mastering: str = "",
+    pub cues: Vec<Cue>,
+}
+
+@derive(std.Json)
+pub struct Film {
+    pub slug: str,
+    pub title: str,
+    pub logline: str,
+    pub canvas: Canvas,
+    pub tempo: Tempo,
+    pub palette: Option<Palette>,
+    pub acts: Vec<Act> = [],
+    pub scenes: Vec<Scene> = [],
+    pub shots: Vec<Shot>,
+    pub audio: Audio,
+}
+
+pub struct Finding {
+    pub rule: str,
+    pub detail: str,
+}
+
+pub struct Report {
+    pub rule: str,
+    pub slug: str,
+    pub shots: u64,
+    pub scenes: u64,
+    pub cuts: u64,
+    pub checks: u64,
+    pub findings: Vec<Finding>,
+}
+
+pub const RULE_SET: str = "bloodweave-film-plan-v1"
+
+priv struct Checker {
+    findings: Vec<Finding>,
+    checks: u64,
+}
+
+priv fn close(a: f64, b: f64, tol: f64) -> bool {
+    std.f64.abs(a - b) <= tol
+}
+
+priv fn whole(x: f64) -> bool {
+    std.f64.floor(x) == x
+}
+
+priv fn kind_ok(k: str) -> bool {
+    if k == "tick" { return true }
+    if k == "riser" { return true }
+    if k == "impact" { return true }
+    if k == "whoosh" { return true }
+    if k == "chime" { return true }
+    if k == "sweep" { return true }
+    if k == "bed" { return true }
+    false
+}
+
+priv fn Checker.expect(mut c: Checker, ok: bool, rule: str, detail: str) {
+    c.checks = c.checks + 1u64
+    if !ok {
+        c.findings.push(Finding { rule: rule.clone(), detail: detail.clone() })
+    }
+}
+
+priv fn json_bad() -> Report {
+    Report {
+        rule: RULE_SET
+        slug: ""
+        shots: 0u64
+        scenes: 0u64
+        cuts: 0u64
+        checks: 1u64
+        findings: [Finding {
+            rule: "json"
+            detail: "film.json is not a valid plan: bad JSON or a missing required field"
+        }]
+    }
+}
+
+pub fn passed(rep: Report) -> bool {
+    rep.findings.len() == 0u64
+}
+
+/// Checks one film plan from its JSON text. Never fails: bad JSON becomes a `json` finding.
+pub fn validate(text: str) -> Report {
+    let film: Film = try { std.json.decode<Film>(text)? } catch { std.json.Bad { .. } => {
+        return json_bad()
+    } }
+    check_film(film)
+}
+
+priv fn check_film(film: Film) -> Report {
+    let c = Checker { findings: [], checks: 0u64 }
+    let cv = film.canvas
+    let tp = film.tempo
+    let bpm = tp.bpm
+    let dur = cv.duration_s
+    let fps = cv.fps
+    let n = film.shots.len()
+
+    // 1. Meta.
+    c.expect(film.slug.len() > 0u64, "meta.slug", "slug is empty")
+    c.expect(film.title.len() > 0u64, "meta.title", "title is empty")
+    c.expect(film.logline.len() > 0u64, "meta.logline", "logline is empty: one sentence that says who wants what and what stands in the way")
+
+    // 2. Canvas and frame math.
+    c.expect(cv.width_px >= 320.0 && cv.width_px <= 7680.0 && whole(cv.width_px * 0.5), "canvas.size", "width_px ${cv.width_px} must be an even number in 320..=7680")
+    c.expect(cv.height_px >= 180.0 && cv.height_px <= 4320.0 && whole(cv.height_px * 0.5), "canvas.size", "height_px ${cv.height_px} must be an even number in 180..=4320")
+    c.expect(fps == 24.0 || fps == 25.0 || fps == 30.0 || fps == 48.0 || fps == 50.0 || fps == 60.0, "canvas.fps", "fps ${fps} must be a delivery rate: 24, 25, 30, 48, 50 or 60")
+    c.expect(dur > 0.0 && dur <= 3600.0, "canvas.duration", "duration_s ${dur} must be in (0, 3600]")
+    c.expect(close(dur * fps, std.f64.round(dur * fps), 1e-6), "canvas.frames", "duration_s x fps = ${dur * fps} must be a whole number of frames")
+
+    // 3. Tempo grid.
+    c.expect(bpm > 0.0 && bpm <= 300.0, "tempo.bpm", "bpm ${bpm} must be in (0, 300]")
+    c.expect(tp.beats_per_bar >= 1.0 && whole(tp.beats_per_bar), "tempo.meter", "beats_per_bar ${tp.beats_per_bar} must be a whole number >= 1")
+    c.expect(tp.beats >= tp.beats_per_bar && whole(tp.beats), "tempo.length", "beats ${tp.beats} must be a whole number of at least one bar")
+    c.expect(tp.beats_per_bar >= 1.0 && std.f64.floor(tp.beats / tp.beats_per_bar) * tp.beats_per_bar == tp.beats, "tempo.length", "beats ${tp.beats} must fill a whole number of bars of ${tp.beats_per_bar}")
+    let beat_s = 60.0 / bpm
+    c.expect(bpm > 0.0 && close(dur, tp.beats * beat_s, 1e-3), "tempo.timeline", "duration ${dur} s must equal ${tp.beats} beats at ${bpm} BPM = ${tp.beats * beat_s} s")
+
+    // 4. Acts (optional for short films, but when present they must tile the film).
+    let na = film.acts.len()
+    if na > 0u64 {
+        for ai in 0u64..na {
+            let act = film.acts[ai]
+            let atag = "act ${act.id}"
+            c.expect(act.id.len() > 0u64 && act.title.len() > 0u64 && act.job.len() > 0u64, "acts.fields", "${atag} needs id, title and job")
+            c.expect(act.end_s > act.start_s, "acts.range", "${atag} must end after it starts")
+            if ai == 0u64 {
+                c.expect(close(act.start_s, 0.0, 1e-6), "acts.start", "the first act must start at 0 s")
+            } else {
+                let prev = film.acts[ai - 1u64]
+                c.expect(close(act.start_s, prev.end_s, 1e-6), "acts.contiguous", "${atag} starts at ${act.start_s} s but act ${prev.id} ends at ${prev.end_s} s")
+            }
+            for aj in 0u64..ai {
+                if film.acts[aj].id == act.id {
+                    c.expect(false, "acts.id", "duplicate act id \"${act.id}\"")
+                }
+            }
+        }
+        c.expect(close(film.acts[na - 1u64].end_s, dur, 1e-6), "acts.timeline", "the last act must end at ${dur} s")
+    }
+
+    // 5. Shots: ids, tiling, beat cuts, hero frame, display text and the read-hold rule.
+    c.expect(n >= 1u64, "shots.empty", "at least one shot is required")
+    c.expect(n <= 240u64, "shots.count", "${n} shots is too many for one plan; split the film into reels")
+    if n > 0u64 {
+        for i in 0u64..n {
+            let s = film.shots[i]
+            let d = s.end_s - s.start_s
+            let tag = "shot ${s.id}"
+            c.expect(s.id == i + 1u64, "shots.id", "shot ids must run 1..N in order (found ${s.id} at position ${i + 1u64})")
+            if i == 0u64 {
+                c.expect(close(s.start_s, 0.0, 1e-6), "shots.start", "the first shot must start at 0 s (${tag})")
+            } else {
+                let prev = film.shots[i - 1u64]
+                c.expect(close(s.start_s, prev.end_s, 1e-6), "shots.contiguous", "${tag} starts at ${s.start_s} s but the previous shot ends at ${prev.end_s} s")
+            }
+            c.expect(d >= 1.0, "shots.duration", "${tag} is ${d} s long; a shot needs at least 1.0 s to be read")
+            c.expect(d <= 8.0, "shots.duration", "${tag} is ${d} s long; a shot over 8.0 s needs a cut or a written in-shot move")
+            c.expect(s.title.len() > 0u64 && s.camera.len() > 0u64 && s.lighting.len() > 0u64 && s.story.len() > 0u64 && s.seen.len() > 0u64, "shots.fields", "${tag} needs title, camera, lighting, story and seen")
+            c.expect(s.hero_s >= s.start_s && s.hero_s < s.end_s, "shots.hero", "${tag} hero_s ${s.hero_s} must be inside [${s.start_s}, ${s.end_s})")
+            let b0 = s.start_s / beat_s
+            let b1 = s.end_s / beat_s
+            c.expect(close(b0, s.start_beat, 1e-3), "shots.beats", "${tag} start_s ${s.start_s} is beat ${b0}, not ${s.start_beat}")
+            c.expect(close(b1, s.end_beat, 1e-3), "shots.beats", "${tag} end_s ${s.end_s} is beat ${b1}, not ${s.end_beat}")
+            c.expect(whole(s.start_beat) && whole(s.end_beat), "shots.grid", "${tag} beats [${s.start_beat}, ${s.end_beat}] must be whole beats")
+            c.expect(s.start_beat < s.end_beat && s.end_beat <= tp.beats + 1e-6, "shots.grid", "${tag} beats [${s.start_beat}, ${s.end_beat}] must sit inside the ${tp.beats}-beat film")
+
+            c.expect(s.text.len() > 0u64, "text.empty", "${tag} lists no display text; add the on-screen lines or mark the shot textless")
+            for j in 0u64..s.text.len() {
+                let ln = s.text[j]
+                let lt = "${tag} text ${j + 1u64} (\"${ln.text}\")"
+                c.expect(ln.text.len() > 0u64, "text.line", "${lt} is empty")
+                c.expect(ln.size_pt >= 8.0 && ln.size_pt <= 200.0, "text.size", "${lt} size_pt ${ln.size_pt} must be in 8..=200")
+                c.expect(ln.reveal_s >= 0.0 && ln.reveal_s < d, "text.reveal", "${lt} reveal_s ${ln.reveal_s} must be in [0, ${d})")
+                if ln.size_pt >= 22.0 {
+                    let chars = ln.text.len().to_f64()
+                    let slow = 0.9 + chars / 24.0
+                    let cap = 0.62 * d
+                    let req = std.num.max(0.6, std.num.min(slow, cap))
+                    let avail = d - ln.reveal_s + 0.05
+                    c.expect(avail + 1e-9 >= req, "text.hold", "${lt} holds ${avail} s but needs ${req} s at 24 chars/s and at most 62 percent of the shot")
+                }
+            }
+        }
+        c.expect(close(film.shots[n - 1u64].end_s, dur, 1e-6), "shots.timeline", "the last shot must end at ${dur} s, the film duration")
+    }
+    let cuts = if n > 0u64 { n - 1u64 } else { 0u64 }
+
+    // 6. Scenes (optional up to 12 shots, required above that): contiguous shot runs inside acts.
+    let ns = film.scenes.len()
+    if ns == 0u64 {
+        c.expect(n <= 12u64, "scenes.cover", "a film over 12 shots needs scenes to group its shots")
+    } else {
+        let prev_last = 0u64
+        for si in 0u64..ns {
+            let scn = film.scenes[si]
+            let stag = "scene ${scn.id}"
+            c.expect(scn.id.len() > 0u64 && scn.title.len() > 0u64 && scn.world.len() > 0u64 && scn.summary.len() > 0u64, "scenes.fields", "${stag} needs id, title, world and summary")
+            c.expect(scn.shots.len() == 2u64, "scenes.range", "${stag} shots must be [first, last]")
+            let ok_range = scn.shots.len() == 2u64
+            if ok_range {
+                let first = scn.shots[0]
+                let last = scn.shots[1]
+                c.expect(first == prev_last + 1u64 && last >= first && last <= n, "scenes.range", "${stag} shots [${first}, ${last}] must start at shot ${prev_last + 1u64} and fit inside the ${n} shots")
+                if first == prev_last + 1u64 && last >= first && last <= n {
+                    c.expect(close(scn.start_s, film.shots[first - 1u64].start_s, 1e-6) && close(scn.end_s, film.shots[last - 1u64].end_s, 1e-6), "scenes.time", "${stag} ${scn.start_s}..${scn.end_s} s must equal shots ${first}..${last}")
+                    prev_last = last
+                }
+            }
+            if na > 0u64 {
+                let act_found = false
+                let act_holds = false
+                for ai in 0u64..na {
+                    let act = film.acts[ai]
+                    if act.id == scn.act {
+                        act_found = true
+                        if scn.start_s + 1e-9 >= act.start_s && scn.end_s <= act.end_s + 1e-9 {
+                            act_holds = true
+                        }
+                    }
+                }
+                c.expect(act_found, "scenes.act", "${stag} names act \"${scn.act}\" which is not in acts")
+                c.expect(!act_found || act_holds, "scenes.act", "${stag} must sit inside its act")
+            }
+        }
+        c.expect(prev_last == n, "scenes.cover", "scenes cover shots 1..${prev_last}, not all ${n} shots")
+    }
+
+    // 7. Audio plan: loudness range, peak, cue kinds and order, quiet edges, a cue on every cut.
+    let a = film.audio
+    c.expect(close(a.bpm, bpm, 1e-6), "audio.bpm", "audio.bpm ${a.bpm} must equal tempo.bpm ${bpm}")
+    c.expect(a.target_lufs >= -24.0 && a.target_lufs <= -12.0, "audio.loudness", "target_lufs ${a.target_lufs} must be in -24..=-12 LUFS")
+    c.expect(a.true_peak_dbtp <= -1.0, "audio.peak", "true_peak_dbtp ${a.true_peak_dbtp} must be <= -1.0 dBTP")
+    c.expect(a.cues.len() > 0u64, "audio.cues", "at least one audio cue is required")
+    let prev_t = 0.0
+    for k in 0u64..a.cues.len() {
+        let cue = a.cues[k]
+        c.expect(kind_ok(cue.kind), "audio.kinds", "cue ${k + 1u64} uses unknown kind \"${cue.kind}\"; use tick, riser, impact, whoosh, chime, sweep or bed")
+        c.expect(cue.t_s >= 0.0 && cue.t_s <= dur, "audio.cues", "cue ${k + 1u64} at ${cue.t_s} s is outside the film [0, ${dur}]")
+        if k > 0u64 {
+            c.expect(cue.t_s >= prev_t, "audio.order", "cue ${k + 1u64} at ${cue.t_s} s comes before the previous cue at ${prev_t} s")
+        }
+        c.expect(cue.t_s >= 0.02 && cue.t_s <= dur - 0.02, "audio.edge", "cue ${k + 1u64} (${cue.kind}) at ${cue.t_s} s sits in the first or last 20 ms; keep both file edges quiet so the sound fades in from silence and the bounce passes the edge-chop check")
+        prev_t = cue.t_s
+    }
+    for i in 1u64..n {
+        let cut = film.shots[i].start_s
+        let hit = false
+        for k in 0u64..a.cues.len() {
+            if close(a.cues[k].t_s, cut, 0.02) {
+                hit = true
+            }
+        }
+        c.expect(hit, "audio.cue", "cut at ${cut} s has no audio cue within 0.02 s")
+    }
+
+    Report {
+        rule: RULE_SET
+        slug: film.slug.clone()
+        shots: n
+        scenes: ns
+        cuts: cuts
+        checks: c.checks
+        findings: c.findings
+    }
+}
+
+/// Human-readable report: one PASS line, or FAIL plus one line per finding.
+pub fn report_text(rep: Report) -> str {
+    let out = ""
+    if passed(rep) {
+        out.push("PASS filmcheck: ${rep.slug} - ${rep.shots} shots, ${rep.scenes} scenes, ${rep.cuts} cuts, ${rep.checks} checks, 0 findings\n")
+        return out
+    }
+    out.push("FAIL filmcheck: ${rep.slug} - ${rep.findings.len()} findings across ${rep.checks} checks\n")
+    for i in 0u64..rep.findings.len() {
+        let f = rep.findings[i]
+        out.push("  [${f.rule}] ${f.detail}\n")
+    }
+    out
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() == 0u64 {
+            std.sys.Stdio.eprintln("usage: filmcheck <film.json>")
+            return 2u8
+        }
+        let text = std.sys.Fs.read_text(args[0]) ?? ""
+        let rep = validate(text)
+        std.sys.Stdio.write_out(report_text(rep))?
+        if passed(rep) { 0u8 } else { 1u8 }
+    }
+}

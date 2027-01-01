@@ -1,0 +1,154 @@
+{
+  "slug": "the-quiet-interval",
+  "title": "The Quiet Interval",
+  "logline": "A single pulse crosses a sixteen-beat rule, and the silence between its beats turns out to be the music.",
+  "canvas": { "width_px": 1920, "height_px": 1080, "fps": 60, "duration_s": 10.0 },
+  "tempo": { "bpm": 96, "beats_per_bar": 4, "beats": 16 },
+  "palette": {
+    "ink": "#0E1418",
+    "paper": "#F2E9D8",
+    "amber": "#FFB454",
+    "cyan": "#5AD1E6",
+    "meaning": "amber is the beat, cyan is the interval between beats, paper is the voice."
+  },
+  "acts": [
+    {
+      "id": "act-1",
+      "title": "The Bar",
+      "start_s": 0.0,
+      "end_s": 5.0,
+      "job": "Show the pulse, the sixteen-beat rule and the space it must cross."
+    },
+    {
+      "id": "act-2",
+      "title": "The Answer",
+      "start_s": 5.0,
+      "end_s": 10.0,
+      "job": "Land the centre beat, open the interval, and name the film."
+    }
+  ],
+  "scenes": [
+    {
+      "id": "bar",
+      "title": "The Bar",
+      "act": "act-1",
+      "shots": [1, 2],
+      "start_s": 0.0,
+      "end_s": 5.0,
+      "world": "A dark measuring line, sixteen beats wide",
+      "summary": "An amber pulse steps along the rule; the type names the beat and then the gap."
+    },
+    {
+      "id": "answer",
+      "title": "The Answer",
+      "act": "act-2",
+      "shots": [3, 4],
+      "start_s": 5.0,
+      "end_s": 10.0,
+      "world": "The same rule, opened by the centre beat",
+      "summary": "The centre beat lands, the interval opens across the rule, and the title takes the frame."
+    }
+  ],
+  "shots": [
+    {
+      "id": 1,
+      "title": "The Beat",
+      "start_s": 0.0,
+      "end_s": 2.5,
+      "start_beat": 0,
+      "end_beat": 4,
+      "camera": "flat 2D stage, 960 x 540 pt, static",
+      "lighting": "ink field, paper type, amber pulse",
+      "story": "One pulse, one rule. The viewer learns the grid before anything moves on it.",
+      "seen": "One amber disc steps along a sixteen-beat rule with a cyan bar under it; the type reads A BEAT / one strike. then another.",
+      "hero_s": 1.8,
+      "text": [
+        { "text": "01 / THE BEAT", "size_pt": 13, "reveal_s": 0.0 },
+        { "text": "A BEAT", "size_pt": 88, "reveal_s": 0.0 },
+        { "text": "one strike. then another.", "size_pt": 22, "reveal_s": 0.0 }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "The Gap",
+      "start_s": 2.5,
+      "end_s": 5.0,
+      "start_beat": 4,
+      "end_beat": 8,
+      "camera": "flat 2D stage with a 5 percent push-in on the shot layer",
+      "lighting": "ink field, paper type, cyan bar-mark accents on the bar line",
+      "story": "The same motion is now the subject: the pause between ticks carries the meaning.",
+      "seen": "The rule pushes in slowly; the pulse keeps stepping; the type reads A GAP / what the silence does.",
+      "hero_s": 4.3,
+      "text": [
+        { "text": "02 / THE GAP", "size_pt": 13, "reveal_s": 0.0 },
+        { "text": "A GAP", "size_pt": 88, "reveal_s": 0.0 },
+        { "text": "what the silence does.", "size_pt": 22, "reveal_s": 0.0 }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "The Return",
+      "start_s": 5.0,
+      "end_s": 7.5,
+      "start_beat": 8,
+      "end_beat": 12,
+      "camera": "flat 2D stage, shot layer settles from a 4.5 percent push-in",
+      "lighting": "ink field, cyan interval line opening from the centre tick",
+      "story": "The centre beat lands on time. The gap opens across the whole rule and the next beat answers it.",
+      "seen": "The disc lands on the centre tick, cyan marks and a cyan line open along the rule; the type reads THE RETURN / the next beat hears the last.",
+      "hero_s": 5.6,
+      "text": [
+        { "text": "03 / THE RETURN", "size_pt": 13, "reveal_s": 0.0 },
+        { "text": "THE RETURN", "size_pt": 88, "reveal_s": 0.0 },
+        { "text": "the next beat hears the last.", "size_pt": 22, "reveal_s": 0.0 }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Title",
+      "start_s": 7.5,
+      "end_s": 10.0,
+      "start_beat": 12,
+      "end_beat": 16,
+      "camera": "flat 2D stage, centred title card",
+      "lighting": "ink field, paper title, amber and cyan end discs on a paper rule",
+      "story": "Name the film and let it rest on screen. The rule opens from its centre and holds.",
+      "seen": "A centred title card: A FILM IN FOUR BARS over THE QUIET INTERVAL, a paper rule with an amber disc on the left and a cyan disc on the right, and the footer A BLOODWEAVE FILM.",
+      "hero_s": 9.0,
+      "text": [
+        { "text": "A FILM IN FOUR BARS", "size_pt": 14, "reveal_s": 0.0 },
+        { "text": "THE QUIET INTERVAL", "size_pt": 64, "reveal_s": 0.0 },
+        { "text": "A BLOODWEAVE FILM", "size_pt": 12, "reveal_s": 0.0 }
+      ]
+    }
+  ],
+  "audio": {
+    "bpm": 96,
+    "target_lufs": -19.0,
+    "true_peak_dbtp": -2.0,
+    "mastering": "bloodshot audio.sfx.Track.master_clean, no room tone, silence elsewhere; the film opens in silence so the first strike is beat 1",
+    "cues": [
+      { "t_s": 0.625, "kind": "tick", "note": "first strike, beat 1" },
+      { "t_s": 1.25, "kind": "tick" },
+      { "t_s": 1.875, "kind": "tick" },
+      { "t_s": 2.5, "kind": "tick", "accent": true, "note": "cut: The Gap" },
+      { "t_s": 2.5, "kind": "riser", "accent": true },
+      { "t_s": 3.125, "kind": "tick" },
+      { "t_s": 3.75, "kind": "tick" },
+      { "t_s": 4.375, "kind": "tick" },
+      { "t_s": 5.0, "kind": "tick", "accent": true, "note": "cut: The Return, centre beat" },
+      { "t_s": 5.0, "kind": "riser", "accent": true },
+      { "t_s": 5.0, "kind": "impact", "accent": true },
+      { "t_s": 5.625, "kind": "tick" },
+      { "t_s": 6.25, "kind": "tick" },
+      { "t_s": 6.875, "kind": "tick" },
+      { "t_s": 7.5, "kind": "tick", "accent": true, "note": "cut: Title" },
+      { "t_s": 7.5, "kind": "riser", "accent": true },
+      { "t_s": 7.5, "kind": "impact", "accent": true },
+      { "t_s": 8.125, "kind": "tick" },
+      { "t_s": 8.75, "kind": "tick" },
+      { "t_s": 9.375, "kind": "tick", "accent": true, "note": "last strike, beat 15; beat 16 is silence at the end" }
+    ]
+  }
+}

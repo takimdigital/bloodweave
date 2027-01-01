@@ -1,0 +1,264 @@
+/// The Quiet Interval. A pulse crosses a sixteen-beat rule; the gap between the beats is the film.
+/// 10 s, 60 fps, 1920x1080 (960x540 pt at 2x), 96 BPM, four shots cut on bar lines.
+namespace bloodshot.the_quiet_interval
+
+priv const BPM: f64 = 96.0
+priv const BEATS: u64 = 16u64
+priv const DURATION_NS: u64 = 10_000_000_000u64
+priv const X0: f32 = 96.0
+priv const SPAN: f32 = 768.0
+priv const STEP: f32 = 48.0
+priv const RULER_Y: f32 = 340.0
+priv const GRID_X1: f32 = 864.0
+
+priv const INK: ui.Color = ui.Color.srgb(14u8, 20u8, 24u8, 1.0)
+priv const PAPER: ui.Color = ui.Color.srgb(242u8, 233u8, 216u8, 1.0)
+priv const AMBER: ui.Color = ui.Color.srgb(255u8, 180u8, 84u8, 1.0)
+priv const CYAN: ui.Color = ui.Color.srgb(90u8, 209u8, 230u8, 1.0)
+priv const MUTED: ui.Color = ui.Color.srgb(152u8, 162u8, 170u8, 1.0)
+priv const DIM: ui.Color = ui.Color.srgb(58u8, 70u8, 80u8, 1.0)
+priv const DIM_BAR: ui.Color = ui.Color.srgb(96u8, 112u8, 122u8, 1.0)
+
+priv fn clock() -> bloodshot.BeatGrid { bloodshot.BeatGrid.new(BPM) }
+
+priv fn disc(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, r: f32, ink: ui.Color) {
+    let rect = ui.Rect.new(x - r, y - r, 2.0 * r, 2.0 * r)
+    let _ = bloodshot.draw_panel(mut v, key, rect, bloodshot.PanelSpec { radius: r, fill: ink })
+}
+
+@derive(Copy)
+priv struct Sheet {
+    priv top_w: f32
+    priv count_w: f32
+    priv title_w: f32
+    priv kicker_w: f32
+    priv foot_w: f32
+}
+
+priv fn draw_bar(
+    r: Sheet, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage,
+    t_ns: u64, g: bloodshot.BeatGrid, beat_pos: f64, beat_floor: f64, land: u64,
+) {
+    let shot: u64 = if t_ns < g.beat_ns(4) {
+        1u64
+    } else if t_ns < g.beat_ns(8) {
+        2u64
+    } else {
+        3u64
+    }
+    let (kicker, headline, subline, count) = if shot == 1 {
+        ("01 / THE BEAT", "A BEAT", "one strike. then another.", "01 / 04")
+    } else if shot == 2 {
+        ("02 / THE GAP", "A GAP", "what the silence does.", "02 / 04")
+    } else {
+        ("03 / THE RETURN", "THE RETURN", "the next beat hears the last.", "03 / 04")
+    }
+
+    // Corner labels stay in the base frame; the shot content rides one slow push-in layer.
+    bloodshot.draw_text(mut v, mut stage, "kicker", kicker, bloodshot.TextSpec {
+        x: X0, y: 64.0, size_pt: 13.0, face: ui.FACE_MONO, ink: CYAN
+    })
+    bloodshot.draw_text(mut v, mut stage, "top", "96 BPM / 16 BEATS", bloodshot.TextSpec {
+        x: GRID_X1 - r.top_w, y: 64.0, size_pt: 13.0, face: ui.FACE_MONO, ink: MUTED
+    })
+    bloodshot.draw_text(mut v, mut stage, "foot", "THE QUIET INTERVAL", bloodshot.TextSpec {
+        x: X0, y: 492.0, size_pt: 12.0, face: ui.FACE_MONO, ink: MUTED
+    })
+    bloodshot.draw_text(mut v, mut stage, "count", count, bloodshot.TextSpec {
+        x: GRID_X1 - r.count_w, y: 492.0, size_pt: 12.0, face: ui.FACE_MONO, ink: MUTED
+    })
+
+    let zoom: f32 = if shot == 2 {
+        1.0 + 0.05 * bloodshot.ease_at(bloodshot.Ease.ExpoOut, bloodshot.ramp(t_ns, g.beat_ns(4), bloodshot.ms(2500)))
+    } else if shot == 3 {
+        1.045 - 0.025 * bloodshot.ease_at(bloodshot.Ease.CubicOut, bloodshot.ramp(t_ns, g.beat_ns(8), bloodshot.ms(2400)))
+    } else {
+        1.0
+    }
+    let layered = zoom != 1.0
+    if layered {
+        stage.layer_begin(v, bloodshot.gpu.LayerTransform { anchor_x: 480.0, anchor_y: 270.0, sx: zoom, sy: zoom })
+    }
+
+    bloodshot.draw_text(mut v, mut stage, "headline", headline, bloodshot.TextSpec {
+        x: X0, y: 96.0, size_pt: 88.0, face: ui.FACE_SEMIBOLD, ink: PAPER
+    })
+    bloodshot.draw_text(mut v, mut stage, "subline", subline, bloodshot.TextSpec {
+        x: X0, y: 214.0, size_pt: 22.0, face: ui.FACE_REGULAR, ink: MUTED
+    })
+
+    // The rule: sixteen beats, four to a bar.
+    let _ = bloodshot.draw_panel(mut v, "rule", ui.Rect.new(X0, RULER_Y, SPAN, 2.0), bloodshot.PanelSpec { fill: DIM_BAR })
+    for i in 0..=BEATS {
+        let x = X0 + STEP * i.to_f32()
+        let bar = i % 4 == 0
+        let lit = bloodshot.ramp(t_ns, g.beat_ns(i), bloodshot.ms(150))
+        let base: ui.Color = if bar { DIM_BAR } else { DIM }
+        let ink = bloodshot.mix_color(base, PAPER, lit)
+        let h: f32 = (if bar { 18.0 } else { 9.0 }) + 2.5 * lit
+        let _ = bloodshot.draw_panel(mut v, "tick$i", ui.Rect.new(x - 1.0, RULER_Y - h, 2.0, h), bloodshot.PanelSpec { fill: ink })
+    }
+
+    // Each landed beat releases two marks; bar lines release cyan marks.
+    let age_ns = t_ns - g.beat_ns(land)
+    let prog = bloodshot.ramp(age_ns, 0, bloodshot.ms(540))
+    let land_x = X0 + STEP * land.to_f32()
+    let bar_land = land % 4 == 0
+    if prog < 1.0 {
+        let push = 9.0 + (if bar_land { 58.0 } else { 30.0 }) * bloodshot.ease_at(bloodshot.Ease.ExpoOut, prog)
+        let a = (1.0 - prog) * (if bar_land { 0.9 } else { 0.55 })
+        let c: ui.Color = if bar_land { CYAN } else { PAPER }
+        let mark = ui.Color.with_alpha(c, a)
+        let _ = bloodshot.draw_panel(mut v, "mark_l", ui.Rect.new(land_x - push - 1.25, RULER_Y - 6.0, 2.5, 12.0), bloodshot.PanelSpec { fill: mark })
+        let _ = bloodshot.draw_panel(mut v, "mark_r", ui.Rect.new(land_x + push - 1.25, RULER_Y - 6.0, 2.5, 12.0), bloodshot.PanelSpec { fill: mark })
+    }
+
+    // Beat 8 lands on the centre tick: the interval opens across the whole rule.
+    let b8 = g.beat_ns(8)
+    let open = bloodshot.ramp(t_ns, b8, bloodshot.ms(950))
+    if t_ns >= b8 && open < 1.0 {
+        let half = 384.0 * bloodshot.ease_at(bloodshot.Ease.ExpoOut, open)
+        let a = (1.0 - open) * (1.0 - open) * 0.85
+        let _ = bloodshot.draw_panel(mut v, "open", ui.Rect.new(480.0 - half, RULER_Y + 9.0, 2.0 * half, 2.0), bloodshot.PanelSpec { fill: ui.Color.with_alpha(CYAN, a) })
+    }
+
+    // The pulse: one amber disc gliding at a steady speed across the rule, one tick per beat,
+    // with a cyan interval bar under it. It lands on each tick exactly on the beat and never stops.
+    let kk = std.num.min<u64>(beat_floor.to_u64(), 15u64)
+    let frac = ui.clamp01((beat_pos - beat_floor).to_f32())
+    let dot_x = X0 + STEP * (kk.to_f32() + frac)
+    let _ = bloodshot.draw_panel(mut v, "gap", ui.Rect.new(dot_x - 13.0, RULER_Y + 16.0, 26.0, 4.0), bloodshot.PanelSpec { radius: 2.0, fill: CYAN })
+    disc(mut v, "halo", dot_x, RULER_Y, 15.0, ui.Color.with_alpha(AMBER, 0.16))
+    disc(mut v, "pulse", dot_x, RULER_Y, 9.0, AMBER)
+
+    if layered {
+        stage.layer_end(v)
+    }
+}
+
+priv fn draw_title(
+    r: Sheet, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage,
+    t_ns: u64, g: bloodshot.BeatGrid,
+) {
+    bloodshot.draw_text(mut v, mut stage, "title_kicker", "A FILM IN FOUR BARS", bloodshot.TextSpec {
+        x: 480.0 - r.kicker_w * 0.5, y: 196.0, size_pt: 14.0, face: ui.FACE_MONO, ink: CYAN
+    })
+    bloodshot.draw_text(mut v, mut stage, "title", "THE QUIET INTERVAL", bloodshot.TextSpec {
+        x: 480.0 - r.title_w * 0.5, y: 224.0, size_pt: 64.0, face: ui.FACE_SEMIBOLD, ink: PAPER
+    })
+    // The rule exists from the cut frame and opens from a visible seed, so no node pops in.
+    let grow = bloodshot.ease_at(bloodshot.Ease.ExpoOut, bloodshot.ramp(t_ns, g.beat_ns(12), bloodshot.ms(600)))
+    let half = 6.0 + 102.0 * grow
+    let _ = bloodshot.draw_panel(mut v, "title_rule", ui.Rect.new(480.0 - half, 352.0, 2.0 * half, 2.0), bloodshot.PanelSpec { fill: PAPER })
+    disc(mut v, "end_beat", 480.0 - half, 353.0, 8.0, AMBER)
+    disc(mut v, "end_gap", 480.0 + half, 353.0, 8.0, CYAN)
+    bloodshot.draw_text(mut v, mut stage, "title_foot", "A BLOODWEAVE FILM", bloodshot.TextSpec {
+        x: 480.0 - r.foot_w * 0.5, y: 486.0, size_pt: 12.0, face: ui.FACE_MONO, ink: MUTED
+    })
+}
+
+impl bloodshot.Painter for Sheet {
+    fn draw(r: Sheet, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t_ns = sample.t_ns
+        let g = clock()
+        let t_s = t_ns.to_f64() / 1_000_000_000.0
+        let beat_pos = t_s / g.period_s()
+        let beat_floor = std.f64.floor(beat_pos)
+        let land = std.num.min<u64>(std.num.max<u64>(beat_floor.to_u64(), 0u64), BEATS)
+        let root_st = v.style(ui.Style { bg: .Some(INK) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade.apple_dark().with_grain_frame(sample.frame, 0u64))
+            if t_ns >= g.beat_ns(12) {
+                draw_title(r, mut v, mut stage, t_ns, g)
+            } else {
+                draw_bar(r, mut v, mut stage, t_ns, g, beat_pos, beat_floor, land)
+            }
+        }
+    }
+}
+
+priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Sheet> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let g = clock()
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Bar")
+    seq.seek(g.beat_ns(4))
+    let _ = seq.beat("The Gap")
+    seq.seek(g.beat_ns(8))
+    let _ = seq.beat("The Return")
+    seq.seek(g.beat_ns(12))
+    let _ = seq.beat("Title")
+    seq.seek(g.beat_ns(16))
+    let clips: Vec<bloodshot.AudioClip> = match path {
+        .Some(wav) => {
+            // The film opens in silence: beat 0 is the still start line, the first strike is beat 1.
+            // Nothing sounds in the last 20 ms either, so both file edges are quiet.
+            let track = audio.sfx.Track.new(DURATION_NS, 48000u32)
+            for i in 1..=15u64 {
+                let bar = i % 4 == 0
+                let hz = if bar { 880.0 } else { 587.33 }
+                let lvl: f32 = if bar { -14.0 } else { -22.0 }
+                let pan: f32 = -0.45 + 0.9 * (i.to_f32() / 16.0)
+                track.add_harmonic_tick(g.beat_s(i), hz, pan, lvl)
+            }
+            track.add_anticipation_riser(g.beat_s(4), 0.45, -30.0)
+            track.add_anticipation_riser(g.beat_s(8), 0.70, -26.0)
+            track.add_anticipation_riser(g.beat_s(12), 0.45, -30.0)
+            track.add_cinema_impact(g.beat_s(4), 0.80, -21.0)
+            track.add_cinema_impact(g.beat_s(8), 1.00, -15.0)
+            track.add_cinema_impact(g.beat_s(12), 0.88, -17.5)
+            bloodshot.write_wav_i16(wav, track.master_clean(-19.0, -2.0))?
+            [bloodshot.AudioClip.single(wav)]
+        }
+        .None => []
+    }
+    bloodshot.Scene<Sheet> {
+        title: "The Quiet Interval"
+        duration_ns: DURATION_NS
+        tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { shutter_samples: bloodshot.SubSamples(8u8), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: Sheet {
+            top_w: bloodshot.exact_advance("96 BPM / 16 BEATS", 13.0, ui.FACE_MONO)
+            count_w: bloodshot.exact_advance("01 / 04", 12.0, ui.FACE_MONO)
+            title_w: bloodshot.exact_advance("THE QUIET INTERVAL", 64.0, ui.FACE_SEMIBOLD)
+            kicker_w: bloodshot.exact_advance("A FILM IN FOUR BARS", 14.0, ui.FACE_MONO)
+            foot_w: bloodshot.exact_advance("A BLOODWEAVE FILM", 12.0, ui.FACE_MONO)
+        }
+        cuts: [g.beat_ns(4), g.beat_ns(8), g.beat_ns(12)]
+        auto_glide: true
+        audio: clips
+    }
+}
+
+/// The Quiet Interval with its default inputs, for tools that need a Scene value.
+pub fn the_quiet_interval_scene() -> bloodshot.Scene<Sheet> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    build_scene(.Some("target/the_quiet_interval.wav"))?
+}
+
+/// Run The Quiet Interval with explicit film CLI arguments. The synthesized WAV goes to a temp
+/// file only when the requested command uses audio, so silent stills skip the score.
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if !opts.uses_audio() {
+            return bloodshot.run_scene_cli(build_scene(.None)?, opts)
+        }
+        let tmp_dir = std.sys.temp_dir()
+        let (pid, nonce) = std.sys.Fs.temp_seed("quiet-interval")
+        let wav = std.path.join_in(std.path.host_flavor(), tmp_dir, "bloodshot-quiet-interval-${pid}-${nonce}.wav")
+        defer { std.sys.Fs.remove(wav) ?? () }
+        bloodshot.run_scene_cli(build_scene(.Some(wav.clone()))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("The Quiet Interval: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

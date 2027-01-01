@@ -1,0 +1,5 @@
+Package {
+    name: "filmcheck"
+    version: "0.1.0"
+    entry: "filmcheck.main"
+}

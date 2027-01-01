@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Drop -m MODE: MSYS mkdir cannot chmod a newly created directory on some NTFS mounts.
+# Put this directory first on PATH on Windows so Bloodshot scripts can call mkdir -m safely.
+args=()
+skip=0
+for a in "$@"; do
+  if [ $skip -eq 1 ]; then skip=0; continue; fi
+  case "$a" in
+    -m|--mode) skip=1 ;;
+    --mode=*) ;;
+    -m*) ;;
+    *) args+=("$a") ;;
+  esac
+done
+exec /usr/bin/mkdir "${args[@]}"

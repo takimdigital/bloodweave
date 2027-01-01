@@ -1,0 +1,211 @@
+#!/usr/bin/env bash
+# bloodweave - drive a BloodWeave film through the Bloodshot engine.
+#
+# Usage: ./tools/bloodweave <command> [args]
+#   check  <slug>            validate films/<slug>/film.json with the Blood filmcheck tool
+#   verify <slug> [flags]    sync the film into the engine, build and run the CPU verifier
+#   render <slug> [out] [flags]  render the master mp4 (default out: films/<slug>/out/final.mp4)
+#   audio  <slug> [wav]      export the mastered WAV (default: films/<slug>/out/audio.wav)
+#   qa     <slug>            run Bloodshot video, audio and sync QA, JSON into films/<slug>/out/
+#   beats  <slug> [dir]      render beat and midpoint stills (default: films/<slug>/out/beats)
+#   stills <slug> [frames] [flags]  render chosen frames, e.g. f108 or f108,f258
+#   raw    <slug> [flags]    run the built film binary directly (all its normal flags)
+#   doctor                   print the paths and tools this script will use
+#
+# Environment:
+#   BLOODSHOT_DIR   Bloodshot engine checkout (default: $HOME/.bloodweave/bloodshot)
+#   BLOOD_BIN       Blood compiler (default: blood on PATH, else the engine's own compiler)
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ENGINE="${BLOODSHOT_DIR:-$HOME/.bloodweave/bloodshot}"
+EXE=""
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    EXE=".exe"
+    export PATH="$ROOT/tools/win:$PATH"
+    ;;
+esac
+if [ -f "$ENGINE/target/win/env.sh" ]; then
+  # shellcheck disable=SC1091
+  source "$ENGINE/target/win/env.sh"
+fi
+
+say() { printf 'bloodweave: %s\n' "$*"; }
+die() { printf 'bloodweave: %s\n' "$*" >&2; exit 1; }
+
+need_engine() {
+  [ -x "$ENGINE/scripts/bloodshot" ] || die "Bloodshot engine not found at $ENGINE. Run tools/setup.sh or set BLOODSHOT_DIR."
+}
+
+blood_bin() {
+  if [ -n "${BLOOD_BIN:-}" ] && [ -x "$BLOOD_BIN" ]; then printf '%s' "$BLOOD_BIN"; return; fi
+  if command -v blood >/dev/null 2>&1; then command -v blood; return; fi
+  if [ -x "$ENGINE/target/win/bin/blood.exe" ]; then printf '%s' "$ENGINE/target/win/bin/blood.exe"; return; fi
+  printf ''
+}
+
+film_dir() { printf '%s/films/%s' "$ROOT" "$1"; }
+film_name() { printf '%s' "${1//-/_}"; }
+
+sync_film() {
+  local slug="$1" dir dst name
+  dir="$(film_dir "$slug")"
+  [ -f "$dir/main.blood" ] || die "no film source at $dir/main.blood"
+  name="$(film_name "$slug")"
+  dst="$ENGINE/src/examples/studies/$name"
+  mkdir -p "$dst" || die "cannot create $dst"
+  cp "$dir/main.blood" "$dst/main.blood" || die "cannot copy film into the engine"
+  say "synced $slug -> src/examples/studies/$name/main.blood"
+}
+
+cmd_check() {
+  local slug="${1:-}"
+  [ -n "$slug" ] || die "usage: bloodweave check <slug>"
+  local dir blood
+  dir="$(film_dir "$slug")"
+  [ -f "$dir/film.json" ] || die "no plan at $dir/film.json"
+  blood="$(blood_bin)"
+  [ -n "$blood" ] || die "Blood compiler not found. Set BLOOD_BIN or put blood on PATH."
+  ( cd "$ROOT/tools/filmcheck" && "$blood" build >/dev/null ) || die "filmcheck build failed"
+  ( cd "$ROOT/tools/filmcheck" && "./filmcheck$EXE" "$dir/film.json" )
+}
+
+cmd_verify() {
+  local slug="${1:-}"
+  [ -n "$slug" ] || die "usage: bloodweave verify <slug> [flags]"
+  shift || true
+  need_engine
+  sync_film "$slug"
+  "$ENGINE/scripts/bloodshot" verify "$(film_name "$slug")" "$@"
+}
+
+cmd_render() {
+  local slug="${1:-}"
+  [ -n "$slug" ] || die "usage: bloodweave render <slug> [out.mp4] [flags]"
+  shift || true
+  need_engine
+  sync_film "$slug"
+  local name out
+  name="$(film_name "$slug")"
+  out=""
+  if [ $# -ge 1 ] && [ "${1#-}" = "$1" ]; then
+    out="$1"
+    shift
+  fi
+  [ -n "$out" ] || out="$(film_dir "$slug")/out/final.mp4"
+  mkdir -p "$(dirname "$out")" || die "cannot create output folder"
+  "$ENGINE/scripts/bloodshot" render "$name" "$out" --preset print "$@"
+}
+
+cmd_audio() {
+  local slug="${1:-}"
+  [ -n "$slug" ] || die "usage: bloodweave audio <slug> [out.wav]"
+  shift || true
+  need_engine
+  sync_film "$slug"
+  local name out
+  name="$(film_name "$slug")"
+  out="${1:-$(film_dir "$slug")/out/audio.wav}"
+  mkdir -p "$(dirname "$out")" || die "cannot create output folder"
+  "$ENGINE/scripts/bloodshot" build "$name" || die "build failed"
+  "$ENGINE/target/$name$EXE" --audio-out "$out"
+}
+
+cmd_qa() {
+  local slug="${1:-}"
+  [ -n "$slug" ] || die "usage: bloodweave qa <slug>"
+  need_engine
+  local out mp4 wav rc=0
+  out="$(film_dir "$slug")/out"
+  mp4="$out/final.mp4"
+  wav="$out/audio.wav"
+  mkdir -p "$out" || die "cannot create output folder"
+  [ -f "$mp4" ] || die "no master at $mp4; run: bloodweave render $slug"
+  [ -f "$wav" ] || die "no WAV at $wav; run: bloodweave audio $slug"
+  "$ENGINE/scripts/bloodshot" qa --video "$mp4" --json > "$out/qa-video.json" 2> "$out/qa-video.err" || rc=1
+  "$ENGINE/scripts/bloodshot" qa --audio "$wav" --json > "$out/qa-audio.json" 2> "$out/qa-audio.err" || rc=1
+  "$ENGINE/scripts/bloodshot" qa --video "$mp4" --sync "$wav" --json > "$out/qa-sync.json" 2> "$out/qa-sync.err" || rc=1
+  say "video: $(grep -o '"passed":[a-z]*' "$out/qa-video.json" | head -1) -> $out/qa-video.json"
+  say "audio: $(grep -o '"passed":[a-z]*' "$out/qa-audio.json" | head -1) -> $out/qa-audio.json"
+  say "sync:  $(grep -o '"passed":[a-z]*' "$out/qa-sync.json" | head -1) -> $out/qa-sync.json"
+  return $rc
+}
+
+cmd_beats() {
+  local slug="${1:-}"
+  [ -n "$slug" ] || die "usage: bloodweave beats <slug> [dir]"
+  shift || true
+  need_engine
+  sync_film "$slug"
+  local name dir
+  name="$(film_name "$slug")"
+  dir="${1:-$(film_dir "$slug")/out/beats}"
+  shift || true
+  mkdir -p "$dir" || die "cannot create $dir"
+  "$ENGINE/scripts/bloodshot" beats "$name" "$dir" "$@"
+}
+
+cmd_stills() {
+  local slug="${1:-}"
+  [ -n "$slug" ] || die "usage: bloodweave stills <slug> [f108,f258] [flags]"
+  shift || true
+  need_engine
+  sync_film "$slug"
+  local name dir frames
+  name="$(film_name "$slug")"
+  dir="$(film_dir "$slug")/out/stills"
+  frames="f108"
+  if [ $# -ge 1 ] && [ "${1#-}" = "$1" ]; then
+    frames="$1"
+    shift
+  fi
+  mkdir -p "$dir" || die "cannot create $dir"
+  if [ ! -x "$ENGINE/target/$name$EXE" ]; then
+    "$ENGINE/scripts/bloodshot" build "$name" || die "build failed"
+  fi
+  ( cd "$ENGINE" && "./target/$name$EXE" --stills "$dir" --at "$frames" "$@" )
+}
+
+cmd_raw() {
+  local slug="${1:-}"
+  [ -n "$slug" ] || die "usage: bloodweave raw <slug> [flags]"
+  shift || true
+  need_engine
+  sync_film "$slug"
+  local name
+  name="$(film_name "$slug")"
+  if [ ! -x "$ENGINE/target/$name$EXE" ]; then
+    "$ENGINE/scripts/bloodshot" build "$name" || die "build failed"
+  fi
+  ( cd "$ENGINE" && "./target/$name$EXE" "$@" )
+}
+
+cmd_doctor() {
+  printf 'bloodweave: root        %s\n' "$ROOT"
+  printf 'bloodweave: engine      %s (%s)\n' "$ENGINE" "$( [ -x "$ENGINE/scripts/bloodshot" ] && echo present || echo missing )"
+  printf 'bloodweave: host        %s\n' "$(uname -s)"
+  printf 'bloodweave: blood       %s\n' "$(b=; b="$(blood_bin)"; [ -n "$b" ] && echo "$b" || echo 'not found')"
+  printf 'bloodweave: clang       %s\n' "$(command -v clang 2>/dev/null || echo "${BLOOD_CC:-not found}")"
+  printf 'bloodweave: films       %s\n' "$(ls "$ROOT/films" 2>/dev/null | tr '\n' ' ')"
+}
+
+usage() {
+  sed -n '4,17p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+cmd="${1:-help}"
+shift || true
+case "$cmd" in
+  check) cmd_check "$@" ;;
+  verify) cmd_verify "$@" ;;
+  render) cmd_render "$@" ;;
+  audio) cmd_audio "$@" ;;
+  qa) cmd_qa "$@" ;;
+  beats) cmd_beats "$@" ;;
+  stills) cmd_stills "$@" ;;
+  raw) cmd_raw "$@" ;;
+  doctor) cmd_doctor ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 2 ;;
+esac
