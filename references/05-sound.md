@@ -116,6 +116,8 @@ Two QA forms exist:
 ```
 
 - `--cues` requires both picture and audio inputs (`--video FILE --audio FILE.wav`).
+  `./tools/bloodweave qa <slug>` runs it automatically: it reads the cut times from `film.json`
+  through `filmcheck --cuts` and writes `out/qa-cues.json` beside the video, audio and sync reports.
 - The cue report shows the picture frame at each cue time, a luma delta, and the nearest audio onset
   with `delta_ms`. Demo: frames 150 / 300 / 450 at 2500 / 5000 / 7500 ms; onsets within **1.0 ms**.
 - The `--sync` detector found **0 picture cuts** on the demo (the cuts are dark-to-dark typographic
@@ -129,7 +131,7 @@ Two QA forms exist:
 3. Build the track in `build_scene`: ticks first, then risers/impacts, then anything extra. Keep
    the first and last 20 ms empty.
 4. Master, export `out/audio.wav`, run `qa --audio`.
-5. Render the master with audio, run `qa --video … --audio … --cues`.
+5. Render the master with audio, run `./tools/bloodweave qa <slug>` (video, audio, sync and cue QA).
 6. Listen to the compressed MP4 through speakers or headphones before delivery. Automated gates
    cannot hear masking or taste.
 

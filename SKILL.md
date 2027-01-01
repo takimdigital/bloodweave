@@ -156,7 +156,7 @@ Rules inside `draw`:
 ./tools/bloodweave render the-quiet-interval films/the-quiet-interval/out/final.mp4 --from f0 --to f60   # 1 s watch test
 ./tools/bloodweave render the-quiet-interval         # full master, --preset print
 ./tools/bloodweave audio the-quiet-interval          # out/audio.wav
-./tools/bloodweave qa the-quiet-interval             # video, audio and sync QA JSON -> out/
+./tools/bloodweave qa the-quiet-interval             # video, audio, sync and cue QA JSON -> out/
 ```
 
 Look at the stills before a full render. Look at the contact sheet after. Report what you saw.
@@ -188,14 +188,14 @@ as `src/examples/studies/<name>/main.blood` and runs the upstream script with th
 | `./tools/bloodweave stills <slug> [frames] [flags]` | Render chosen stills to `out/stills/` |
 | `./tools/bloodweave render <slug> [out] [flags]` | Render the master (`--preset print`), default `out/final.mp4` |
 | `./tools/bloodweave audio <slug> [wav]` | Export the mastered WAV, default `out/audio.wav` |
-| `./tools/bloodweave qa <slug>` | Video, audio and sync QA JSON into `out/` |
+| `./tools/bloodweave qa <slug>` | Video, audio, sync and cue QA JSON into `out/`; cut times for cue sync come from `film.json` through `filmcheck --cuts` |
 | `./tools/bloodweave beats <slug> [dir]` | Beat and midpoint stills from the engine |
 | `./tools/bloodweave raw <slug> [flags]` | Run the built film binary with any of its flags |
 
 Environment: `BLOODSHOT_DIR` points at the engine checkout (default `$HOME/.bloodweave/bloodshot`);
 `BLOOD_BIN` overrides the Blood compiler. On Windows, `tools/bloodweave` sources the engine's
 `target/win/env.sh`, adds `tools/win` to `PATH` (an `mkdir -m` shim for Git Bash) and uses `.exe`
-suffixes. Tests for the filmcheck tool: `cd tools/filmcheck && blood test --engine vm` (8 tests).
+suffixes. Tests for the filmcheck tool: `cd tools/filmcheck && blood test --engine vm` (9 tests).
 
 ## 9. Delivery checklist
 
@@ -218,6 +218,6 @@ suffixes. Tests for the filmcheck tool: `cd tools/filmcheck && blood test --engi
   (D3D12/wgpu host), 16 threads, 40 GB RAM. Linux and macOS paths follow the upstream setup docs
   and were not run here.
 - The demo film is 2D. The 3D reference maps the upstream API but no 3D film is shipped here yet.
-- `qa --sync WAV` found 0 picture cuts on this film; cue sync is measured with `--cues` instead.
+- `qa --sync WAV` found 0 picture cuts on this film; cue sync is measured with `--cues` instead (the `bloodweave qa` command runs it automatically from the plan's cut times).
 - Video QA reports 4 frozen-frame warnings on the held typographic layouts (`passed: true`).
 - The 600 frames were not reviewed one by one; automated checks covered all of them.

@@ -55,14 +55,14 @@ clang, NVIDIA RTX 3070, 16 threads, 40 GB RAM. Raw JSON is in
 | Gate | Command | Result |
 |---|---|---|
 | Plan | `./tools/bloodweave check the-quiet-interval` | **PASS** · 4 shots, 2 scenes, 3 cuts, 209 checks, 0 findings |
-| filmcheck tests | `blood test --engine vm` in `tools/filmcheck` | **8 / 8 passed** (picked 8, executed 8, passed 8, refused 0) |
+| filmcheck tests | `blood test --engine vm` in `tools/filmcheck` | **9 / 9 passed** (picked 9, executed 9, passed 9, refused 0) |
 | Verifier | `./tools/bloodweave verify the-quiet-interval` | **CLEAN** · 600 frames, 0 findings, 0 warnings, 72 ms |
 | Render | `render … --preset print` | 600 frames at 1920×1080 @ 60 fps in **51.3 s** (~11.6 fps), 8 shutter taps, Hann 180°, dedup 0/600 |
 | Master | `out/final.mp4` | 20,297,624 bytes · H.264 1920×1080 @ 60 fps + AAC 48 kHz stereo · 10.000 s · 16.2 Mb/s |
 | Video QA | `qa --video out/final.mp4 --json` | **passed** · peak general flashes 1/s, red 0, violations 0, black head/tail 0, warnings 4 (frozen spans on held layouts) |
 | Audio QA | `qa --audio out/audio.wav --json` | **passed** · −19.14 LUFS, −2.10 dBTP, LRA 2.85 LU, clicks 0, clipped 0, edges quiet, 11/11 checks true |
-| Cue sync | `qa --video … --audio … --cues "2.5,5.0,7.5" --json` | **passed** · 3/3 cues matched, delta 1.0 ms each (frames 150 / 300 / 450) |
-| Cut detector | `qa --video … --sync out/audio.wav --json` | passed, 0 picture cuts detected on these soft dark-to-dark cuts; cue sync measured with `--cues` instead |
+| Cue sync | `./tools/bloodweave qa the-quiet-interval` → `out/qa-cues.json` (cut times from the plan: 2.5, 5.0, 7.5) | **passed** · 3/3 cues matched, delta 1.0 ms each (frames 150 / 300 / 450) |
+| Cut detector | `./scripts/bloodshot qa --video out/final.mp4 --sync out/audio.wav --json` | passed, 0 picture cuts detected on these soft dark-to-dark cuts; cue sync is measured from the plan's cut times instead |
 
 What the run does not prove is listed under [Limits](#limits).
 
@@ -82,8 +82,8 @@ After those fixes: verifier CLEAN with 0 findings and 0 warnings, audio QA 11/11
 
 | Layer | Lives here | Notes |
 |---|---|---|
-| Plan contract | `film.json` + `tools/filmcheck` | Canvas and frame math, beat-grid cuts, shot tiling, read-hold rule, act/scene coverage, audio cue plan, quiet file edges, loudness range. Written in Blood with `std.json`; 8 VM tests. |
-| Launcher | `tools/bloodweave` | Syncs `films/<slug>/main.blood` into the engine checkout as `src/examples/studies/<name>/main.blood` and drives `verify`, `beats`, `stills`, `render`, `audio`, `qa`. |
+| Plan contract | `film.json` + `tools/filmcheck` | Canvas and frame math, beat-grid cuts, shot tiling, read-hold rule, act/scene coverage, audio cue plan, quiet file edges, loudness range. Written in Blood with `std.json`; 9 VM tests; `--cuts` prints the plan's cut times for cue sync. |
+| Launcher | `tools/bloodweave` | Syncs `films/<slug>/main.blood` into the engine checkout as `src/examples/studies/<name>/main.blood` and drives `verify`, `beats`, `stills`, `render`, `audio` and `qa` (video, audio, sync and cue QA). |
 | Setup | `tools/setup.sh` | Clones Bloodshot at the researched commit, adds the Windows `mkdir -m` shim, runs `./scripts/bloodshot setup`. |
 | Workflow | `SKILL.md` + `references/01`–`08` | Director pipeline from brief to delivery: plan, Blood for films, 2D stage, 3D map, sound, QA, long form, research notes. |
 | Demo film | `films/the-quiet-interval/` | `film.json`, `main.blood`, `TREATMENT.md`, QA output (local). |
@@ -107,7 +107,7 @@ export BLOODSHOT_DIR=/path/to/bloodshot
 ./tools/bloodweave stills the-quiet-interval f108,f258,f336,f464,f540
 ./tools/bloodweave render the-quiet-interval                # out/final.mp4, --preset print
 ./tools/bloodweave audio the-quiet-interval                 # out/audio.wav
-./tools/bloodweave qa the-quiet-interval                    # QA JSON -> out/
+./tools/bloodweave qa the-quiet-interval                    # video, audio, sync and cue QA JSON -> out/
 ```
 
 Requirements: Git, curl, tar, Clang 16+ (LLVM 22.1.0 was used here), a GPU host that Bloodshot
@@ -199,8 +199,9 @@ Short version:
 - **Film-level warnings.** Video QA passes with 4 frozen-span warnings because the typographic
   layouts hold almost still between cuts. Audio QA passes all checks.
 - **Cut-sync detector.** `qa --sync WAV` detected 0 picture cuts on these soft dark-to-dark cuts;
-  cue sync was measured with `--cues` (3/3, delta 1.0 ms). The `--sync` run is kept out of the
-  repo; reproduce it with the command in the table above.
+  cue sync is measured with `--cues`, which `bloodweave qa` runs from the plan's cut times (3/3,
+  delta 1.0 ms). The `--sync` run is kept out of the repo; reproduce it with the command in the
+  table above.
 - **2D demo only.** The 3D reference is a map of Bloodshot's 3D API taken from upstream docs and
   source; no 3D film ships in this repo yet.
 - **Master size.** `out/final.mp4` is 20.3 MB and stays out of git; the tracked preview is 720p

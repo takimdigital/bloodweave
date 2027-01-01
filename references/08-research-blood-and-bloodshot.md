@@ -158,7 +158,10 @@ Measurements:
 | `qa --audio` | passed; −19.14 LUFS, −2.10 dBTP, 0 clicks, 11/11 checks |
 | `qa --cues "2.5,5.0,7.5"` | passed; 3/3, delta 1.0 ms |
 | `qa --sync out/audio.wav` | passed, 0 picture cuts detected |
-| `filmcheck` native binary (Blood 0.0.29 + clang) | PASS on the demo plan: 209 checks; 8/8 VM tests |
+| `filmcheck` native binary (Blood 0.0.29 + clang) | PASS on the demo plan: 209 checks; `--cuts` prints `2.5,5.0,7.5`; 9/9 VM tests |
+| `bloodweave qa the-quiet-interval` | 4 passes: video passed, audio passed, sync passed (0 cuts detected), cue QA passed (cues `2.5,5.0,7.5`) |
+| `bloodweave beats the-quiet-interval` | 8 stills (4 beats + 4 midpoints) at 1080p in 2.2 s |
+| `raw the-quiet-interval --lint --json --from f0 --to f30` | clean, 30 frames, 0 defects, 45 ms; audio QA inside the report passed |
 
 ## 5. What we used and what we left out
 

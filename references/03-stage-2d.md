@@ -160,11 +160,15 @@ an `audit` block and a `findings` block.
 Audit counters seen on the demo (clean run): `word_collisions 0`, `pill_crowding 0`,
 `pill_text_collisions 0`, `min_font_pt 12.0`, `max_pad_asymmetry_pt 0.0`, `peak_tris 0`,
 `peak_quads 25`, `peak_strokes 0`, `peak_shader_rects 0`. Demo step metrics: `max_shutter_step_px`
-5.08 pt, `max_frame_step_px` 81.33 pt (the cut jump between headline layouts, allowed by `cuts`).
+5.08 px, `max_frame_step_px` 81.33 px (the cut jump between headline layouts, allowed by `cuts`).
 
-Finding families reported by the verifier: `motion` (including `pop-in`, `jiggle`, oscillation),
-`pad`, `dropped`, `gpu_cap`, `missing fonts`, `clip`, `overflow`, `overlap`, `zero`, `contrast`,
-`text_jitter`, `osc`, `blur_strobe`, `blur_snap`, `audio`. The first run of this film reported:
+Finding families in the verifier summary: `motion` (including `pop-in`, `jiggle`, oscillation),
+`pad`, `dropped`, `gpu_cap`, `missing_font`, `clip`, `clip_close`, `overflow`, `overlap`, `zero`,
+`contrast`, `text_jitter`, `osc`, `blur_strobe`, `blur_snap`, `audio`. The film binary's
+`--lint --json` reports the same families under its own key names (`missing_scene_font`,
+`clip_close_race`, `oscillations`, `blur_strobe_risk`, `blur_snap_ghost`); read the `findings`
+block for the exact names. On the demo, `--lint --json --from f0 --to f30` was clean: 30 frames,
+0 defects, 45 ms. The first run of this film reported:
 
 - `motion[pop-in]` at frame 451: title rule grew from zero half-width and first appeared one frame
   after the cut → start from a visible seed (6 pt).

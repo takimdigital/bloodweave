@@ -43,7 +43,8 @@ change of layer scale, a return, a name.
 ## 2. The `film.json` contract
 
 `filmcheck` decodes the plan with `std.json.decode<Film>`. Required fields must exist; unknown keys
-are ignored (so `palette` is documented here but optional to the checker).
+are ignored (for example `palette` in the demo plan: it states the colour grammar for the
+treatment and is not checked by `filmcheck`).
 
 ### meta
 
@@ -207,11 +208,14 @@ the engine's own compiler), then runs it on the plan. Direct use:
 cd tools/filmcheck
 blood build
 ./filmcheck ../../films/the-quiet-interval/film.json   # filmcheck.exe on Windows
-blood test --engine vm                                  # 8 VM tests
+blood test --engine vm                                  # 9 VM tests
+./filmcheck --cuts ../../films/the-quiet-interval/film.json   # 2.5,5.0,7.5
 ```
 
 Exit codes: `0` pass, `1` findings (or an unreadable plan, reported as a `json` finding), `2`
-usage. A failing run prints one line per finding:
+usage. With `--cuts`, the tool prints the cut times of shots 2..N as a comma list (the demo prints
+`2.5,5.0,7.5`); `./tools/bloodweave qa` uses this for cue sync, and `--cuts` exits 1 when the plan
+does not decode or has no cut. A failing run prints one line per finding:
 
 ```
 FAIL filmcheck: my-film - 1 findings across 209 checks
@@ -221,10 +225,11 @@ FAIL filmcheck: my-film - 1 findings across 209 checks
 Rule tags you may see: `json`, `meta.*`, `canvas.*`, `tempo.*`, `acts.*`, `shots.*`, `text.*`,
 `scenes.*`, `audio.*`.
 
-The tool's 8 VM tests cover: a clean two-shot plan passes; a late reveal triggers `text.hold`; a
+The tool's 9 VM tests cover: a clean two-shot plan passes; a late reveal triggers `text.hold`; a
 cue at t = 0 triggers `audio.edge`; a cut without a nearby cue triggers `audio.cue`; a loudness
 target outside the range triggers `audio.loudness`; a cut off the beat grid triggers `shots.beats`;
-uncovered scenes trigger `scenes.cover`; bad JSON becomes one `json` finding.
+uncovered scenes trigger `scenes.cover`; bad JSON becomes one `json` finding; `cut_times` returns
+`2.0` for the clean plan and `""` for bad JSON.
 
 ## 5. Preproduction checklist
 

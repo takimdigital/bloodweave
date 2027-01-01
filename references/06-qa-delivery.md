@@ -11,18 +11,20 @@ gates in order, what each one reads and writes, and how the media kit is built.
 | 2 | Verifier | `./tools/bloodweave verify <slug>` | `CLEAN (N frames, 0 findings)` |
 | 3 | Stills | `./tools/bloodweave stills <slug> f108,f258` | a person approves the look |
 | 4 | Render | `./tools/bloodweave render <slug>` | exit 0, expected frame count and size |
-| 5 | Audio | `./tools/bloodweave audio <slug>` then `qa --audio` | `passed: true`, all 11 checks true |
-| 6 | Video QA | `./tools/bloodweave qa <slug>` | `passed: true`, no flash violations |
-| 7 | Cue sync | `qa --video … --audio … --cues "t1,t2,…"` | cues within ±150 ms |
+| 5 | Audio | `./tools/bloodweave audio <slug>` then `./tools/bloodweave qa <slug>` | `passed: true`, all 11 checks true |
+| 6 | Video QA | `./tools/bloodweave qa <slug>` → `out/qa-video.json` | `passed: true`, no flash violations |
+| 7 | QA (sync, cues) | `./tools/bloodweave qa <slug>` → `out/qa-sync.json`, `out/qa-cues.json` | cues within ±150 ms |
 | 8 | Eyes | view stills / contact sheet / preview | no visible defect |
 
 The launcher syncs the film into the engine first (`src/examples/studies/<name>/main.blood`) so the
-engine always builds the current source.
+engine always builds the current source. `./tools/bloodweave qa <slug>` runs four passes and writes
+`out/qa-video.json`, `out/qa-audio.json`, `out/qa-sync.json` (cut detector) and `out/qa-cues.json`
+(cut times taken from `film.json` via `filmcheck --cuts`).
 
 ## 2. Plan gate (`filmcheck`)
 
 Covered in reference 01. Demo result: 4 shots, 2 scenes, 3 cuts, 209 checks, 0 findings. The
-checker's 8 tests run in the Blood VM: `cd tools/filmcheck && blood test --engine vm`.
+checker's 9 tests run in the Blood VM: `cd tools/filmcheck && blood test --engine vm`.
 
 ## 3. Verifier gate
 
@@ -116,8 +118,9 @@ Covered in reference 05. Demo:
 
 - `qa --audio out/audio.wav --json` → `passed: true`, integrated −19.14 LUFS, true peak −2.10 dBTP,
   LRA 2.85 LU, clicks 0, clipped 0, edges quiet, 11/11 checks true.
-- `qa --video out/final.mp4 --audio out/audio.wav --cues "2.5,5.0,7.5" --json` → `passed: true`,
-  3/3 cues matched, delta 1.0 ms, frames 150 / 300 / 450.
+- `./tools/bloodweave qa the-quiet-interval` derives the cues `2.5,5.0,7.5` from the plan and
+  runs `qa --video out/final.mp4 --audio out/audio.wav --cues "2.5,5.0,7.5" --json` →
+  `passed: true`, 3/3 cues matched, delta 1.0 ms, frames 150 / 300 / 450.
 - `qa --video out/final.mp4 --sync out/audio.wav --json` → `passed: true` but `cuts: 0`,
   `matched: 0`: the cut detector found no hard picture cut. Say so; do not present it as sync proof.
 
@@ -134,7 +137,7 @@ Tracked in `docs/media/<slug>/` (the master itself stays out of git):
 | `verify.json` | `./scripts/bloodshot verify <film> --json` |
 | `qa-video.json` | `./scripts/bloodshot qa --video out/final.mp4 --json` |
 | `qa-audio.json` | `./scripts/bloodshot qa --audio out/audio.wav --json` |
-| `qa-cues.json` | `./scripts/bloodshot qa --video … --audio … --cues … --json` |
+| `qa-cues.json` | `./tools/bloodweave qa <slug>` (runs `qa --video … --audio … --cues "2.5,5.0,7.5" --json` with cut times from `film.json`) |
 
 Keep `films/<slug>/out/` in `.gitignore` (masters, WAV, QA working files, test ranges).
 

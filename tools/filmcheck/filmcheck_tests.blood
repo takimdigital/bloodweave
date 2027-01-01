@@ -104,3 +104,8 @@ test "bad JSON becomes one json finding and never crashes" {
     assert rep.findings.len() == 1u64
     assert rep.findings[0].rule == "json"
 }
+
+test "cut times list every cut for cue QA" {
+    assert cut_times(good()) == "2.0"
+    assert cut_times("not json") == ""
+}

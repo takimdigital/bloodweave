@@ -6,7 +6,7 @@
 #   verify <slug> [flags]    sync the film into the engine, build and run the CPU verifier
 #   render <slug> [out] [flags]  render the master mp4 (default out: films/<slug>/out/final.mp4)
 #   audio  <slug> [wav]      export the mastered WAV (default: films/<slug>/out/audio.wav)
-#   qa     <slug>            run Bloodshot video, audio and sync QA, JSON into films/<slug>/out/
+#   qa     <slug>            run video, audio, sync and cue QA, JSON into films/<slug>/out/
 #   beats  <slug> [dir]      render beat and midpoint stills (default: films/<slug>/out/beats)
 #   stills <slug> [frames] [flags]  render chosen frames, e.g. f108 or f108,f258
 #   raw    <slug> [flags]    run the built film binary directly (all its normal flags)
@@ -54,9 +54,20 @@ sync_film() {
   [ -f "$dir/main.blood" ] || die "no film source at $dir/main.blood"
   name="$(film_name "$slug")"
   dst="$ENGINE/src/examples/studies/$name"
+  if [ -f "$dst/main.blood" ] && cmp -s "$dir/main.blood" "$dst/main.blood"; then
+    return 0
+  fi
   mkdir -p "$dst" || die "cannot create $dst"
   cp "$dir/main.blood" "$dst/main.blood" || die "cannot copy film into the engine"
   say "synced $slug -> src/examples/studies/$name/main.blood"
+}
+
+# Build the film when its binary is missing or older than the synced source.
+ensure_built() {
+  local name="$1" bin="$ENGINE/target/$name$EXE" src="$ENGINE/src/examples/studies/$name/main.blood"
+  if [ ! -x "$bin" ] || [ "$src" -nt "$bin" ]; then
+    "$ENGINE/scripts/bloodshot" build "$name" || die "build of $name failed"
+  fi
 }
 
 cmd_check() {
@@ -95,7 +106,17 @@ cmd_render() {
   fi
   [ -n "$out" ] || out="$(film_dir "$slug")/out/final.mp4"
   mkdir -p "$(dirname "$out")" || die "cannot create output folder"
-  "$ENGINE/scripts/bloodshot" render "$name" "$out" --preset print "$@"
+  local keep_print=1 a
+  for a in "$@"; do
+    case "$a" in
+      --preset|--preset=*|--draft) keep_print=0 ;;
+    esac
+  done
+  if [ "$keep_print" = "1" ]; then
+    "$ENGINE/scripts/bloodshot" render "$name" "$out" --preset print "$@"
+  else
+    "$ENGINE/scripts/bloodshot" render "$name" "$out" "$@"
+  fi
 }
 
 cmd_audio() {
@@ -108,7 +129,7 @@ cmd_audio() {
   name="$(film_name "$slug")"
   out="${1:-$(film_dir "$slug")/out/audio.wav}"
   mkdir -p "$(dirname "$out")" || die "cannot create output folder"
-  "$ENGINE/scripts/bloodshot" build "$name" || die "build failed"
+  ensure_built "$name"
   "$ENGINE/target/$name$EXE" --audio-out "$out"
 }
 
@@ -116,8 +137,9 @@ cmd_qa() {
   local slug="${1:-}"
   [ -n "$slug" ] || die "usage: bloodweave qa <slug>"
   need_engine
-  local out mp4 wav rc=0
-  out="$(film_dir "$slug")/out"
+  local dir out mp4 wav blood cues rc=0
+  dir="$(film_dir "$slug")"
+  out="$dir/out"
   mp4="$out/final.mp4"
   wav="$out/audio.wav"
   mkdir -p "$out" || die "cannot create output folder"
@@ -129,6 +151,21 @@ cmd_qa() {
   say "video: $(grep -o '"passed":[a-z]*' "$out/qa-video.json" | head -1) -> $out/qa-video.json"
   say "audio: $(grep -o '"passed":[a-z]*' "$out/qa-audio.json" | head -1) -> $out/qa-audio.json"
   say "sync:  $(grep -o '"passed":[a-z]*' "$out/qa-sync.json" | head -1) -> $out/qa-sync.json"
+  # Cue sync: the cut times come from the plan through `filmcheck --cuts`.
+  cues=""
+  if [ -f "$dir/film.json" ]; then
+    blood="$(blood_bin)"
+    if [ -n "$blood" ]; then
+      ( cd "$ROOT/tools/filmcheck" && "$blood" build >/dev/null 2>&1 )
+      cues="$( cd "$ROOT/tools/filmcheck" && "./filmcheck$EXE" --cuts "$dir/film.json" 2>/dev/null | tr -d '\r\n' )"
+    fi
+  fi
+  if [ -n "$cues" ]; then
+    "$ENGINE/scripts/bloodshot" qa --video "$mp4" --audio "$wav" --cues "$cues" --json > "$out/qa-cues.json" 2> "$out/qa-cues.err" || rc=1
+    say "cues:  $(grep -o '"passed":[a-z]*' "$out/qa-cues.json" | head -1) (cues $cues) -> $out/qa-cues.json"
+  else
+    say "cues:  skipped (filmcheck not built or plan has no cut)"
+  fi
   return $rc
 }
 
@@ -142,6 +179,10 @@ cmd_beats() {
   name="$(film_name "$slug")"
   dir="${1:-$(film_dir "$slug")/out/beats}"
   shift || true
+  case "$dir" in
+    /*|[A-Za-z]:*) ;;
+    *) dir="$(pwd)/$dir" ;;
+  esac
   mkdir -p "$dir" || die "cannot create $dir"
   "$ENGINE/scripts/bloodshot" beats "$name" "$dir" "$@"
 }
@@ -161,9 +202,7 @@ cmd_stills() {
     shift
   fi
   mkdir -p "$dir" || die "cannot create $dir"
-  if [ ! -x "$ENGINE/target/$name$EXE" ]; then
-    "$ENGINE/scripts/bloodshot" build "$name" || die "build failed"
-  fi
+  ensure_built "$name"
   ( cd "$ENGINE" && "./target/$name$EXE" --stills "$dir" --at "$frames" "$@" )
 }
 
@@ -175,9 +214,7 @@ cmd_raw() {
   sync_film "$slug"
   local name
   name="$(film_name "$slug")"
-  if [ ! -x "$ENGINE/target/$name$EXE" ]; then
-    "$ENGINE/scripts/bloodshot" build "$name" || die "build failed"
-  fi
+  ensure_built "$name"
   ( cd "$ENGINE" && "./target/$name$EXE" "$@" )
 }
 
@@ -191,7 +228,22 @@ cmd_doctor() {
 }
 
 usage() {
-  sed -n '4,17p' "$0" | sed 's/^# \{0,1\}//'
+  cat <<'EOF'
+Usage: ./tools/bloodweave <command> [args]
+  check  <slug>            validate films/<slug>/film.json with the Blood filmcheck tool
+  verify <slug> [flags]    sync the film into the engine, build and run the CPU verifier
+  render <slug> [out] [flags]  render the master mp4 (default out: films/<slug>/out/final.mp4)
+  audio  <slug> [wav]      export the mastered WAV (default: films/<slug>/out/audio.wav)
+  qa     <slug>            run video, audio, sync and cue QA, JSON into films/<slug>/out/
+  beats  <slug> [dir]      render beat and midpoint stills (default: films/<slug>/out/beats)
+  stills <slug> [frames] [flags]  render chosen frames, e.g. f108 or f108,f258
+  raw    <slug> [flags]    run the film binary directly (all its normal flags)
+  doctor                   print the paths and tools this script will use
+
+Environment:
+  BLOODSHOT_DIR   Bloodshot engine checkout (default: $HOME/.bloodweave/bloodshot)
+  BLOOD_BIN       Blood compiler (default: blood on PATH, else the engine's own compiler)
+EOF
 }
 
 cmd="${1:-help}"

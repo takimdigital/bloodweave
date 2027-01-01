@@ -107,7 +107,7 @@ RAM; engine checkout with the installed Bloodshot toolchain):
 | Render | `./scripts/bloodshot render the_quiet_interval out.mp4 --preset print` | 600 frames, 1920 × 1080 @ 60 fps, 51.3 s (~11.6 fps), 8 shutter taps, Hann 180°, dedup 0/600 |
 | Video QA | `./scripts/bloodshot qa --video out/final.mp4 --json` | passed · peak general flashes 1/s, red 0, violations 0, black head/tail 0, warnings 4 (frozen spans on held layouts) |
 | Audio QA | `./scripts/bloodshot qa --audio out/audio.wav --json` | passed · −19.14 LUFS, true peak −2.10 dBTP, LRA 2.85 LU, clicks 0, clipped 0, edges quiet, all 11 checks true |
-| Cue sync | `./scripts/bloodshot qa --video … --audio … --cues "2.5,5.0,7.5" --json` | passed · 3/3 cues matched, delta 1.0 ms each |
+| Cue sync | `./tools/bloodweave qa the-quiet-interval` (cues 2.5, 5.0, 7.5 from the plan) | passed · 3/3 cues matched, delta 1.0 ms each |
 | Master | `out/final.mp4` | 20,297,624 bytes · H.264 1920×1080 @ 60 fps + AAC 48 kHz stereo · 10.000 s |
 
 The raw QA JSON is tracked in [`docs/media/the-quiet-interval/`](../../docs/media/the-quiet-interval/).
@@ -138,7 +138,7 @@ export BLOODSHOT_DIR=/path/to/bloodshot
 
 ## What we would do next
 
-- Add one more bar (beats 16–19) with a second pulse answering in cyan, if the film grows to 12 s.
+- Add one more bar (beats 16–19) with a second pulse answering in cyan, if the film grows to 12.5 s.
 - Try a 3D version only if the story needs depth; the 2D stage carries this one.
 - Let a composer replace the synthesized ticks with recorded clicks at the same six-figure grid and
   compare LUFS / true peak in QA.

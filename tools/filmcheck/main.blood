@@ -173,6 +173,22 @@ pub fn passed(rep: Report) -> bool {
     rep.findings.len() == 0u64
 }
 
+/// Comma-separated cut times (the start of every shot after the first), for `qa --cues`.
+/// Returns "" when the plan does not decode or has no cut.
+pub fn cut_times(text: str) -> str {
+    let film: Film = try { std.json.decode<Film>(text)? } catch { std.json.Bad { .. } => {
+        return ""
+    } }
+    let out = ""
+    for i in 1u64..film.shots.len() {
+        if i > 1u64 {
+            out.push(",")
+        }
+        out.push("${film.shots[i].start_s}")
+    }
+    out
+}
+
 /// Checks one film plan from its JSON text. Never fails: bad JSON becomes a `json` finding.
 pub fn validate(text: str) -> Report {
     let film: Film = try { std.json.decode<Film>(text)? } catch { std.json.Bad { .. } => {
@@ -378,8 +394,22 @@ pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
     provide { std.sys.Host } {
         let args = std.os.args()
         if args.len() == 0u64 {
-            std.sys.Stdio.eprintln("usage: filmcheck <film.json>")
+            std.sys.Stdio.eprintln("usage: filmcheck <film.json> | filmcheck --cuts <film.json>")
             return 2u8
+        }
+        if args[0] == "--cuts" {
+            if args.len() < 2u64 {
+                std.sys.Stdio.eprintln("usage: filmcheck --cuts <film.json>")
+                return 2u8
+            }
+            let plan_text = std.sys.Fs.read_text(args[1]) ?? ""
+            let cues = cut_times(plan_text)
+            if cues.len() == 0u64 {
+                std.sys.Stdio.eprintln("filmcheck: no cut times (bad plan or one-shot film)")
+                return 1u8
+            }
+            std.sys.Stdio.write_out("${cues}\n")?
+            return 0u8
         }
         let text = std.sys.Fs.read_text(args[0]) ?? ""
         let rep = validate(text)
