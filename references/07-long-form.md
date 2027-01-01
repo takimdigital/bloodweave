@@ -43,7 +43,8 @@ Measured examples:
 - Choose the tempo and total beats so `beats × 60 / bpm = duration_s` is exact. Beat 0 is at t = 0.
 - Put act and scene boundaries on bar lines. Put every cut on a whole beat; bar-line cuts are
   easiest to remember and to sync (ticks, risers, impacts). One Clock uses a cut every 10 beats:
-  a bar line, twice per bar.
+  the scene turns (every 20 beats) land on bar lines, and the twelve shot cuts between them fall
+  on beat 2 of a bar.
 - `filmcheck` rules for scenes: `shots` is `[first, last]`; scene 1 starts at shot 1; each next
   scene starts one shot after the previous; the last ends at the final shot; `start_s` / `end_s`
   equal the first and last shot times; the scene sits inside its act; every shot is covered.
@@ -74,8 +75,8 @@ Consequences for long films:
 **Holds (`holds[]`).** Video QA calls a run of ≥ 30 frames frozen when its cell-averaged MAD stays
 ≤ 0.0005, and passes with warnings. On a quiet 1080p typographic film, a moving dot, playhead or
 22 px tile covers too little of the frame to lift MAD over that floor: One Clock first reported
-23 frozen spans covering 3226 of 3600 frames, one per shot, while passing. Declare the ranges that
-are truly still:
+23 frozen spans covering 3226 of 3600 frames (20 whole shots plus parts of shots 5, 13 and 24;
+shot 3 had none), while passing. Declare the ranges that are truly still:
 
 ```json
 "holds": [
@@ -98,8 +99,9 @@ warnings. Do not declare moving shots as holds to silence the metric.
   per-shot helper and passes `lt = t_ns − k × SHOT_NS` and `u = lt / 5 s`. Every helper takes `lt`
   or `u`, so each shot is still a pure function of time.
 - **A small rig.** Measure text once in `build_scene` (title, subline, kicker, footer, counts,
-  labels); the rig holds `f32` widths. One Clock's widest measured text (end-card title) defines
-  the centred title.
+  labels); the rig holds `f32` widths. One Clock stores the advance of each centred line (end-card
+  kicker, title, subline and footer; the four QA gate labels), and centres each line with its own
+  width (`480.0 - r.title_w * 0.5`).
 - **Keyed loops.** Repeating elements take keys built from the loop index: `"vf$i"`, `"act$i"`,
   `"gate_ring$i"`, `"mini${col}_1_bar$j"`. The verifier then sees the same node across frames,
   and peak use stays at 69 quads.
@@ -115,8 +117,8 @@ warnings. Do not declare moving shots as holds to silence the metric.
 ## 6. Sound at length
 
 - **Sections over a constant grid.** Let the beat grid run the whole film; change accent level per
-  boundary. One Clock uses `audio.sfx.Track` with 285 cues: 239 ticks (one per beat, beats 1..239),
-  23 risers and 23 impacts (one pair per cut).
+  boundary. One Clock uses `audio.sfx.Track` with 285 cues: 239 ticks (one per beat, beats 1..239:
+  168 plain, 48 bar, 23 cut), 23 risers and 23 impacts (one pair per cut: 12 shot, 8 scene, 3 act).
 - **Measured balance** (One Clock, 120 BPM, pre-master levels): plain ticks 440 Hz at −25 dB, bar
   ticks 660 Hz at −19 dB, cut ticks 880 Hz at −15 dB (−14 dB at scene cuts every 20 beats, −12 dB
   at act turns on beats 60, 120 and 180); risers into cuts with lead 0.35 / 0.50 / 0.80 s at

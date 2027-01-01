@@ -27,13 +27,14 @@ film. It walks the whole pipeline in four 30-second acts:
 
 1. **The Plan** — the grid, the shots, the beats, the cut, the shape and the plan check.
 2. **The Picture** — one clock draws every frame, type is measured once, stills are approved.
-3. **The Sound** — a cue on every cut, a tick on every beat, quiet file edges, one master.
+3. **The Sound** — a cue on every cut, a tick on every beat from beat 1 to beat 239, quiet file
+   edges, one master.
 4. **The Gates** — the verifier, the four QA gates, the render, the rest.
 
 Each shot is 5 seconds (10 beats) and makes one statement on screen. There is no narrator. The
-cuts fall every 10 beats, so a cut lands on a bar line, twice per bar; the score marks every cut
-with a tick, a riser and an impact. The film opens in silence and closes in silence, and the
-final title card holds.
+cuts fall every 10 beats: the scene turns (every 20 beats) land on bar lines, and the twelve shot
+cuts between them fall on beat 2 of a bar. The score marks every cut with a tick, a riser and an
+impact. The film opens in silence and closes in silence, and the final title card holds.
 
 ## Look
 
@@ -84,8 +85,9 @@ the type. The final card is the one exception: it has no furniture and holds the
 
 All 24 shots cut on whole beats. Act turns fall at 30, 60 and 90 s (beats 60, 120 and 180), scene
 turns at every 10 s, shot cuts at every 5 s. Every display line of 22 pt or more is revealed at
-`reveal_s = 0` in a 5 s shot, so the read-hold rule passes with room (required at most
-`0.9 + chars/24` = 1.9–2.6 s; available 5.05 s).
+`reveal_s = 0` in a 5 s shot, so the read-hold rule passes with room: across the 51 lines of
+22 pt or more, the required hold runs from 0.98 s (the 2-character `Aa`) to 2.98 s (a
+50-character subline), against 5.05 s available.
 
 ## Motion rules used
 
@@ -114,11 +116,11 @@ plan: 239 ticks, 23 risers, 23 impacts). The first tick is beat 1 (0.5 s); the l
 
 | Cue | Beats | Detail |
 |---|---|---|
-| Plain tick | every beat not a bar line (180 ticks) | 440 Hz harmonic tick, −25 dB, pan `−0.45 + 0.9 × beat/240` |
-| Bar tick | every 4th beat (60 ticks) | 660 Hz, −19 dB |
-| Cut tick | every 10th beat (23 cuts) | 880 Hz; −15 dB at shot cuts, −14 dB at scene cuts (every 20 beats), −12 dB at act turns (beats 60, 120, 180) |
-| Riser | into every cut | `add_anticipation_riser`: lead 0.35 s / 0.50 s / 0.80 s and −30 / −28 / −25 dB at shot / scene / act cuts |
-| Impact | on every cut | `add_cinema_impact`: pitch 0.72 / 0.82 / 1.00 and −22 / −19 / −15 dB at shot / scene / act cuts |
+| Plain tick | beats that are neither a bar line nor a cut (168 ticks) | 440 Hz harmonic tick, −25 dB, pan `−0.45 + 0.9 × beat/240` |
+| Bar tick | bar lines (beats ÷ 4) that are not cuts (48 ticks) | 660 Hz, −19 dB |
+| Cut tick | every 10th beat (23 cuts: 12 shot, 8 scene, 3 act) | 880 Hz; −15 dB at shot cuts, −14 dB at scene turns (every 20 beats), −12 dB at act turns (beats 60, 120, 180) |
+| Riser | into every cut (12 / 8 / 3) | `add_anticipation_riser`: lead 0.35 s / 0.50 s / 0.80 s and −30 / −28 / −25 dB at shot / scene / act cuts |
+| Impact | on every cut (12 / 8 / 3) | `add_cinema_impact`: pitch 0.72 / 0.82 / 1.00 and −22 / −19 / −15 dB at shot / scene / act cuts |
 | Master | whole film | `master_clean(-19.0, -2.0)` |
 
 ## Measured results
@@ -131,7 +133,7 @@ From the real runs on this machine (Windows 10 x64, Git Bash, LLVM 22.1.0, NVIDI
 | Plan | `./tools/bloodweave check one-clock` | PASS · 24 shots, 12 scenes, 23 cuts, 2125 checks, 0 findings (4 holds, 11 checks) |
 | filmcheck tests | `blood test --engine vm` in `tools/filmcheck` | 12 / 12 passed (listed 12, executed 12, passed 12, refused 0) |
 | Verifier | `./tools/bloodweave verify one-clock` | CLEAN · 3600 frames, 0 findings, 0 warnings, 690 ms (`verify.json`); render re-check 666 ms |
-| Stills | `./tools/bloodweave stills one-clock f78,…,f3540 --size 960x540 --scale 1` | 24 hero stills; contact sheet and 8 full-size previews reviewed |
+| Stills | `./tools/bloodweave stills one-clock f78,…,f3540 --size 960x540 --scale 1` | 24 hero stills; 4×6 contact sheet and 8 review stills viewed; 12 kit stills decoded from the master |
 | Audio | `./tools/bloodweave audio one-clock` | 2.774 s → `out/audio.wav` 5,760,000 frames, 48 kHz stereo 16-bit, 23,040,044 bytes |
 | Render | `./tools/bloodweave render one-clock` | 3600 frames 1920×1080 @ 30 fps in 321,928 ms (5 min 22 s, ~11.1 fps); 8 shutter taps, Hann 180°, dedup 0/3600 |
 | Range render | `render one-clock out/range_test.mp4 --from f600 --to f690` | 90 frames [600..690) in 8,286 ms (~10.8 fps) |
@@ -140,25 +142,26 @@ From the real runs on this machine (Windows 10 x64, Git Bash, LLVM 22.1.0, NVIDI
 | Video QA | `./tools/bloodweave qa one-clock` → `qa-video.json` (holds passed as `--hold`) | passed · peak general flashes 1/s, red 0, violations 0, black head/tail 0, low-luma 0, **warnings 20** (frozen spans; 2708 of 3600 frames) |
 | Audio QA | `qa --audio out/audio.wav --json` | passed · −19.09 LUFS, max momentary −11.68 LUFS, true peak −2.10 dBTP, LRA 3.29 LU, RMS −22.26 dBFS, stereo corr 0.9208, clicks 0, clipped 0, edges −90.55 / −89.96 dBFS, 11/11 checks true |
 | Cut detector | `qa --video final.mp4 --sync audio.wav --json` | passed but `cuts: 0, matched: 0` — the detector sees no cut in these dark typographic frames; not sync proof |
-| Cue sync | `./tools/bloodweave qa one-clock` → `qa-cues.json` (23 cut times from the plan) | passed · 23/23 cues matched within ±150 ms; 22 at 1.0 ms, cue 20.0 at −32.33 ms; max |
+| Cue sync | `./tools/bloodweave qa one-clock` → `qa-cues.json` (23 cut times from the plan) | passed · 23/23 cues matched within ±150 ms; 22 at 1.0 ms, cue 20.0 at −32.33 ms (max abs delta 32.33 ms) |
 | QA runtime | `./tools/bloodweave qa one-clock` (4 passes, 3600 frames each on video) | 79 s wall clock |
 
 Raw data is tracked in [`docs/media/one-clock/`](../../docs/media/one-clock/) (`verify.json`,
 `qa-video.json`, `qa-audio.json`, `qa-sync.json`, `qa-cues.json`).
 
 **Not verified:** no human watched or listened to the full 2-minute playback, and the 3600 frames
-were not reviewed one by one. Visual review covered 24 hero frames decoded from the master (the
-contact sheet) and 12 full-size stills; automated checks covered all 3600 frames and all 5,760,000
-audio frames. The cut detector gave no independent confirmation of sync (see above); cue sync
-rests on the `--cues` run.
+were not reviewed one by one. Visual review covered 24 hero frames decoded from the master at
+480×270 in the contact sheet, eight 960×540 review stills and two 720p frames decoded from the
+preview; the 12 full-size kit stills were exported from the master but not opened one by one.
+Automated checks covered all 3600 frames and all 5,760,000 audio frames. The cut detector gave no
+independent confirmation of sync (see above); cue sync rests on the `--cues` run.
 
 ## What the verifier and QA taught us
 
 | Finding (first run) | Cause | Change |
 |---|---|---|
-| Verifier: CLEAN on the first run (3600 frames, 0 findings, 0 warnings) | Every layout holds still between cuts; each shot's text exists on frame 0; motion is constant-speed or one settle; cuts declared in `Scene.cuts` | — |
+| Verifier: CLEAN on the first run (3600 frames, 0 findings, 0 warnings) | Type and panels hold still; each shot animates one element with a constant-speed glide, a lighting step or one settle; all text exists on frame 0; all 23 cuts declared in `Scene.cuts` | — |
 | Audio QA: passed 11/11 on the first run | Score built from the same beat grid; first tick on beat 1, last on beat 239 | — |
-| Video QA: 23 frozen-span warnings (3226 / 3600 frames), passed | The checker calls a span frozen when cell-averaged MAD stays ≤ 0.0005 for ≥ 30 frames. On a quiet 1080p typographic frame, a moving dot, playhead or 22 px tile covers too little area to lift MAD over that floor, so nearly every shot counts as frozen even though it moves | Accepted as advisory; the 4 genuinely still ranges were declared under `holds` and passed as `--hold`. Warnings fell 23 → 20 (2708 frames). The 20 that remain are moving shots with small-area motion |
+| Video QA: 23 frozen-span warnings (3226 / 3600 frames), passed | The checker calls a span frozen when cell-averaged MAD stays ≤ 0.0005 for ≥ 30 frames. On a quiet 1080p typographic frame, a moving dot, playhead or 22 px tile covers too little area to lift MAD over that floor, so 23 of the 24 shots had a frozen span even though each one moves (shot 3 had none) | Accepted as advisory; the 4 genuinely still ranges were declared under `holds` and passed as `--hold`. Warnings fell 23 → 20 (2708 frames). The 20 that remain are moving shots with small-area motion |
 | `qa --sync`: `cuts: 0, matched: 0` | Cut detector needs a large luma step (MAD ≥ 0.08 plus local contrast); dark ink-to-ink cuts are far below it | Sync is measured with `--cues` from the plan's 23 cut times; `qa-sync.json` is kept and reported as it is |
 | `qa-cues`: cue 20.0 shows `video_frame: 601` (20.033 s) and `delta_ms: −32.33`, all other 22 cues 1.0 ms | QA picks the frame with the strongest luma step inside ±150 ms, not the frame at the cue time. The 20.0 s cut (shot 2 → 3) has a soft luma step; the next frame's step was larger, so the report paired the audio at 20.001 s with frame 601 | No film change: audio onset is 20.001 s (+1 ms) and the cue is inside the ±150 ms window. Read `audio_ms` and `delta_ms` together on soft cuts |
 | Preview at CRF 17 was 18.8 MB (720p, 120 s) | The template CRF suits 4–10 s clips; long type-and-grain films need more bits | The tracked 720p preview uses CRF 20 slow, AAC 128k → 6,097,816 bytes (6.1 MB) |

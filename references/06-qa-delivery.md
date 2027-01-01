@@ -156,8 +156,8 @@ That hold is the point of the film; the gate passes.
 **Long film (One Clock, 3600 frames):** with the plan's 4 holds passed as `--hold`,
 `passed: true`, peak general flashes 1/s, red 0, violations 0, flash warnings 0, black head/tail
 0, `low_luma_spans: []`, `warning_count: 20`, 20 frozen spans covering 2708 frames. Without the
-holds the same film reported 23 spans covering 3226 frames (one per shot, plus partial spans at
-shots 5 and 13 and the end card). What freeze QA measures: a span is frozen when the
+holds the same film reported 23 spans covering 3226 frames: 20 whole shots plus parts of shots 5,
+13 and 24 (shot 3 had none). What freeze QA measures: a span is frozen when the
 cell-averaged linear-RGB MAD between consecutive frames is ≤ 0.0005 for ≥ 30 frames. On a quiet
 1080p typographic shot the moving element (a dot, a 2 px playhead, a 22 px tile) changes too few
 cells to lift MAD above the floor, so a shot that visibly moves still counts as frozen. This is

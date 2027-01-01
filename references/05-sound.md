@@ -68,11 +68,11 @@ them in one loop over the beats.
 
 | Element | Beats | Sound | Level |
 |---|---|---|---|
-| Plain tick | 180 beats, not a bar line | 440 Hz harmonic tick | −25 dB |
-| Bar tick | 60 bar lines (every 4th beat) | 660 Hz | −19 dB |
-| Cut tick | 23 cuts (every 10th beat) | 880 Hz | −15 dB; −14 dB at scene cuts (every 20 beats); −12 dB at act turns (60, 120, 180) |
-| Riser | into every cut | anticipation riser, lead 0.35 / 0.50 / 0.80 s at shot / scene / act cuts | −30 / −28 / −25 dB |
-| Impact | on every cut | cinema impact, pitch 0.72 / 0.82 / 1.00 at shot / scene / act cuts | −22 / −19 / −15 dB |
+| Plain tick | 168 beats that are neither a bar line nor a cut | 440 Hz harmonic tick | −25 dB |
+| Bar tick | 48 bar lines (beats ÷ 4) that are not cuts | 660 Hz | −19 dB |
+| Cut tick | 23 cuts (every 10th beat: 12 shot, 8 scene, 3 act) | 880 Hz | −15 dB shot cuts; −14 dB scene turns (every 20 beats); −12 dB act turns (60, 120, 180) |
+| Riser | into every cut (12 / 8 / 3) | anticipation riser, lead 0.35 / 0.50 / 0.80 s at shot / scene / act cuts | −30 / −28 / −25 dB |
+| Impact | on every cut (12 / 8 / 3) | cinema impact, pitch 0.72 / 0.82 / 1.00 at shot / scene / act cuts | −22 / −19 / −15 dB |
 | Pan | all cues | `−0.45 + 0.9 × beat / 240` | left to right over the film |
 | Master | whole film | `master_clean(-19.0, -2.0)` | −19 LUFS target, −2.0 dBTP ceiling |
 

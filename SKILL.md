@@ -211,7 +211,7 @@ Look at the stills before a full render. Look at the contact sheet after. Report
 | Audio QA | `passed: true`, all 11 checks true | −19.14 · −19.03 · −19.09 LUFS; −2.10 dBTP each; 0 clicks each |
 | Cue sync | `passed: true`, cues within ±150 ms | 3/3, 1.0 ms · 1/1, 1.0 ms · 23/23 (22 at 1.0 ms, one soft cut at −32.33 ms) |
 | Cut detector (`--sync`) | `passed: true` | 0 cuts · 1 cut, −1.00 ms · 0 cuts detected (use `--cues`) |
-| Eyes | stills and contact sheet reviewed | 6 + 6 + 24 hero frames from the masters; 12 full-size stills for One Clock; 1:1 crops for 3D |
+| Eyes | stills and contact sheet reviewed | 6 + 6 + 24 hero frames from the masters; 8 review stills + 2 preview frames for One Clock; 1:1 crops for 3D |
 
 Details and field-by-field reading: [`references/06-qa-delivery.md`](references/06-qa-delivery.md).
 
@@ -279,8 +279,9 @@ suffixes. Tests for the filmcheck tool: `cd tools/filmcheck && blood test --engi
   every shot counts as frozen (2708 of 3600 frames on One Clock). The gate passes; `--strict-health`
   would fail. Declare true stills in `holds[]` and explain the rest.
 - The frames of no film were reviewed one by one; automated checks covered all of them. For One
-  Clock, 24 hero frames (the contact sheet built from the master) and 12 full-size stills were
-  viewed; no one watched or listened to the full 2-minute playback.
+  Clock, 24 hero frames (the contact sheet built from the master), eight 960×540 review stills and
+  two 720p preview frames were viewed; the 12 full-size kit stills were exported but not opened.
+  No one watched or listened to the full 2-minute playback.
 - 3D render cost scales with samples: 120 frames at 1080p30 took 59.0 s at spp 16 / 2 denoise
   passes and 104.6 s at spp 32 / 3 denoise passes (~1.1 fps). 2D long form cost: 3600 frames at
   1080p30 with 8 shutter taps took 321.9 s (~11.1 fps); the master is 345.6 MB at `--preset print`;

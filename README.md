@@ -73,10 +73,11 @@ overlay.
 12 scenes · 4 acts · 23 cuts, every 10 beats (5, 10, … 115 s).
 
 The first long-form film: the BloodWeave method shown at length in four 30 s acts — The Plan, The
-Picture, The Sound, The Gates. Each 5 s shot makes one statement on screen; one element moves at
-constant speed per shot (a pulse on a 60-bar rule, a 60-dot dial, 24 tiles, a meter filling to
-−19 LUFS); all type is on screen from the cut frame. The score has 285 cues — a tick on every
-beat, a riser and an impact on every cut — and opens and closes in silence.
+Picture, The Sound, The Gates. Each 5 s shot makes one statement on screen and animates one
+element (a pulse gliding on a 60-bar rule, a 60-dot dial turning, 24 tiles lighting in turn, a
+meter filling to −19 LUFS); all type is on screen from the cut frame. The score has 285 cues — a
+tick on every beat from beat 1 to beat 239, a riser and an impact on every cut — and opens and
+closes in silence.
 
 - Preview (720p, 6.1 MB, CRF 20): [`docs/media/one-clock/preview-720p.mp4`](docs/media/one-clock/preview-720p.mp4)
 - Contact sheet (24 hero frames from the master, 4×6): [`docs/media/one-clock/contact-sheet.jpg`](docs/media/one-clock/contact-sheet.jpg)
@@ -99,7 +100,7 @@ clang, NVIDIA RTX 3070, 16 threads, 40 GB RAM. Raw JSON is in
 | Gate | Command | Result |
 |---|---|---|
 | Plan | `./tools/bloodweave check the-quiet-interval` | **PASS** · 4 shots, 2 scenes, 3 cuts, 209 checks, 0 findings |
-| filmcheck tests | `blood test --engine vm` in `tools/filmcheck` | **9 / 9 passed** (picked 9, executed 9, passed 9, refused 0) |
+| filmcheck tests | `blood test --engine vm` in `tools/filmcheck` | **12 / 12 passed** (picked 12, executed 12, passed 12, refused 0; 9 tests when Film 1 shipped) |
 | Verifier | `./tools/bloodweave verify the-quiet-interval` | **CLEAN** · 600 frames, 0 findings, 0 warnings, 72 ms |
 | Render | `render … --preset print` | 600 frames at 1920×1080 @ 60 fps in **51.3 s** (~11.6 fps), 8 shutter taps, Hann 180°, dedup 0/600 |
 | Master | `out/final.mp4` | 20,297,624 bytes · H.264 1920×1080 @ 60 fps + AAC 48 kHz stereo · 10.000 s · 16.2 Mb/s |
@@ -166,7 +167,7 @@ frozen-span warning on frames 89–119: the landing at 3.0 s and the rest hold t
 ### What the long-form run caught (and how the skill changed)
 
 One Clock passed `filmcheck`, the verifier (3600 frames, CLEAN, 0 findings, 0 warnings) and audio QA
-(11/11) on its first run. The long run exposed four things the short films never showed:
+(11/11) on its first run. The long run exposed five things the short films never showed:
 
 | Finding | Cause | Change |
 |---|---|---|
@@ -317,11 +318,13 @@ Short version:
 
 ## Limits
 
-- **No human playback review.** From the masters, 6 frames per short film were reviewed visually
-  and 24 hero frames plus 12 full-size stills for One Clock, plus 960 × 540 test stills during look
-  development and two 1:1 crops for the 3D film. Automated checks covered all frames of all three
-  films. No one watched or listened to any film in full; play the previews before calling the mix
-  and pacing final.
+- **No human playback review.** From the masters, 6 frames per short film were reviewed visually.
+  For One Clock, 24 hero frames decoded from the master at 480 × 270 in the contact sheet, eight
+  960 × 540 review stills and two 720p preview frames were viewed; the 12 full-size kit stills
+  were exported from the master but not opened one by one. Test stills during look development
+  and two 1:1 crops for the 3D film were also viewed. Automated checks covered all frames of all
+  three films. No one watched or listened to any film in full; play the previews before calling
+  the mix and pacing final.
 - **Platform.** Everything here was run on Windows 10 x64 with Git Bash. Linux and macOS paths
   follow the upstream Bloodshot setup docs and were not run on this machine. Bloodshot on Windows
   needs LLVM/Clang and the `tools/win/mkdir` shim; `tools/bloodweave` handles the shim.
